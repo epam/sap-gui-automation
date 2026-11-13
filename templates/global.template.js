@@ -11,10 +11,10 @@
 // The four kinds of value, in these words (every comment in the project names its kind):
 //   built-in from the live session                 {SYSTEM_ID} {CLIENT} {USER} {LANGUAGE} {SERVER} in a check: no parameter, not here.
 //   default in this config.js, same on every system   in the step's config.js (@fixed): not here.
-//   language default: recorded dev logon-language text, override in system_parameters only if another logon language is used
+//   language default: English text recorded on the sandbox, same on every system (the skill assumes an English logon)
 //                                                   a text such as the empty-list text or a status tooltip: its default is in the step's
-//                                                   config.js, declared there with the recorded text. Put it HERE only for a system that
-//                                                   logs on in another language, and only that system's folder gets the entry.
+//                                                   config.js, declared there with the recorded text: not here (the skill assumes an English
+//                                                   logon, so there is no per-language entry).
 //   system-specific: no default, set in system_parameters\<SID>\global.js (say how to find it)   this file.
 //
 // This file is the porting guide of the project: a person (or a later Claude session) who copies this folder to another system must

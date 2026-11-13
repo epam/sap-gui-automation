@@ -8,7 +8,7 @@ var CONFIG = {
     // Transaction entered in the command field.
     TRANSACTION: "/nrz10",
     // Profile types (column "Type" of the F4 hit list) that are exported: the default profile and the instance profiles; the start profile is left out.
-    // language default: recorded dev logon-language text, override in system_parameters only if another logon language is used @fixed
+    // language default: English text recorded on the sandbox, same on every system (the skill assumes an English logon) @fixed
     PROFILE_TYPES: ["Default Profile", "Instance Profile"],
     // Regular expression: profile names that match it are NOT exported. "_ASCS" = the ABAP central services instance profiles
     // (<SID>_ASCS<nn>_<host>); empty = nothing is left out. Not a system value: the SAP naming of instance profiles is the same on every system. @fixed

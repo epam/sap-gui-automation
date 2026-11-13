@@ -13,6 +13,6 @@ var CONFIG = {
     QUEUE_NAME: "*",
     // Queue destination filter (field QDEST). * = all destinations. @fixed
     QUEUE_DEST: "*",
-    // {EMPTY_LIST_TEXT} of check.js: the text the list shows when nothing was selected. language default: recorded dev logon-language text, override in system_parameters only if another logon language is used. @fixed
+    // {EMPTY_LIST_TEXT} of check.js: the text the list shows when nothing was selected. language default: English text recorded on the sandbox, same on every system (the skill assumes an English logon). @fixed
     EMPTY_LIST_TEXT: "Nothing was selected."
 };

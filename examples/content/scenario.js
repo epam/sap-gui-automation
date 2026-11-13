@@ -34,7 +34,7 @@ var SCENARIO = {
         { step: "sm51" },
         // 20 - count pattern: filter in SAP with the step's parameters, then expect 0 rows (sm12\check.js)
         { step: "sm12", post: "continue" },
-        // 30 - empty classic list: the text depends on the logon language; its recorded default is in smq1\config.js (smq1\check.js)
+        // 30 - empty classic list: the text is English (the skill assumes an English logon); its recorded default is in smq1\config.js (smq1\check.js)
         { step: "smq1", post: "continue" },
         // 40 - date range from the scenario PARAMS above; a finding must not stop the other checks (sm21\check.js)
         { step: "sm21", post: "continue" },

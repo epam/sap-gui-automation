@@ -211,7 +211,8 @@ SC.readGrid = function (grid, st) {
     st.shells.push("");
 };
 
-// Tree: all nodes with key, parent and text (plus the column values of list / column trees).
+// Tree: all LOADED nodes with key, parent and text (plus the column values of list / column trees) and, last, the tooltip of the node.
+// A collapsed folder's children are not loaded: a step that wants them in the dump expands the folders first.
 SC.readTree = function (tree, st) {
     var id = SC.get(tree, "Id");
     var errorsBefore = st.errorCount;
@@ -230,7 +231,7 @@ SC.readTree = function (tree, st) {
         try { columns = SC.toArray(tree.GetColumnNames()); } catch (e2) { columns = []; SC.addError(st, id, "GetColumnNames", e2); }
     }
 
-    st.shells.push("key\tparent\ttext" + (columns.length > 0 ? "\t" + columns.join("\t") : ""));
+    st.shells.push("key\tparent\ttext" + (columns.length > 0 ? "\t" + columns.join("\t") : "") + "\ttooltip");
 
     shown = Math.min(keys.length, SC.MAX_ROWS);
     for (i = 0; i < shown; i++) {
@@ -241,6 +242,9 @@ SC.readTree = function (tree, st) {
         for (c = 0; c < columns.length; c++) {
             try { line.push(SC.cell(tree.GetItemText(key, columns[c]))); } catch (e5) { line.push(SC.READ_ERROR); SC.addError(st, id, "GetItemText(" + key + "," + columns[c] + ")", e5); }
         }
+        // Last column: the tooltip of the node. Trees often show a status only as an icon whose meaning is this tooltip (for example "Local PSE OK").
+        // A tree that does not offer it gives n/a (not an extraction error: the dump stays complete).
+        try { line.push(SC.cell(tree.GetNodeToolTip(key))); } catch (e6) { line.push("n/a"); }
         st.shells.push(line.join("\t"));
     }
     if (keys.length > shown) { st.shells.push("... truncated: " + (keys.length - shown) + " more nodes (SC.MAX_ROWS=" + SC.MAX_ROWS + ")"); }

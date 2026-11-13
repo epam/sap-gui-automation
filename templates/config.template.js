@@ -3,7 +3,7 @@
 // Every parameter - and every {PLACEHOLDER} the step's check.js uses - has a comment above it that names which of these kinds it is, in these
 // words, so a later reader knows at once whether it must be adjusted for another system (most values need nothing):
 //   default in this config.js, same on every system        ends with @fixed. Nothing to adjust.
-//   language default: recorded dev logon-language text, override in system_parameters only if another logon language is used
+//   language default: English text recorded on the sandbox, same on every system (the skill assumes an English logon)
 //                                                          a text a check looks for (an empty-list text, a status tooltip, a marker word):
 //                                                          DECLARE it here with the recorded text so the check works with no system parameters,
 //                                                          and end the comment with @fixed so /strict does not ask for it (a system parameter still overrides it).

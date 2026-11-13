@@ -54,7 +54,7 @@
 //
 // No pop-ups, console output only under cscript - except when runner.js is started without any argument by double-click (wscript):
 // then it shows one question before it touches SAP, one summary afterwards, and a message when it cannot start.
-var ENGINE_VERSION = "2.9";
+var ENGINE_VERSION = "2.10";
 
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var shell = new ActiveXObject("WScript.Shell");

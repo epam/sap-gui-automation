@@ -18,7 +18,7 @@ Projects built with this skill are generated the same way: Claude Code writes th
 | `engine\` | `runner.js` and `lib\` (screen capture, checks). One shared copy for every system; copied unchanged into a project. |
 | `templates\` | Skeletons for `run.js`, `config.js`, `check.js`, `scenario.js`, system parameters, the project README and `.gitignore`. |
 | `reference\` | Details: recording to scripts, scenarios and checks (including passing values between steps and the failure policy for loops), the optional evidence report. |
-| `examples\` | A sample recording and example steps (`content\`): read-only checks, a scenario, a report builder, an RZ10 pair (`rz10_list`, `rz10`) that shows a list passed from one step to the next, and an SM51 / RZ12 pair (`sm51` exports the instances of the system, `rz12` judges its list against them; inside a regex a list placeholder means "any of its values", engine 2.9). Examples carry the defaults of the system they were recorded on: review before use. |
+| `examples\` | A sample recording and example steps (`content\`): read-only checks, a scenario, a report builder, an RZ10 pair (`rz10_list`, `rz10`) that shows a list passed from one step to the next, and an SM51 / RZ12 pair (`sm51` exports the instances of the system, `rz12` judges its list against them; inside a regex a list placeholder means "any of its values", engine 2.9), and a `strust` step that expands a status tree and judges the status tooltip of every node (the dump reads node tooltips since engine 2.10). `triage_experience.md` is an experience log of which transactions fell into which triage class on one checklist (a hint, not a rule). Examples carry the defaults of the system they were recorded on: review before use. |
 
 ## Architecture
 
@@ -170,7 +170,7 @@ var CHECK = { POST: { label: "no locks", expect: [ { gridRows: {}, equals: 0, if
 
 ### Parameters
 
-Every value a step or check uses is exactly one of four kinds, named in its comment so it can be found with a search: **built-in from the live session** (`{SYSTEM_ID}`, `{CLIENT}`, `{USER}`, `{LANGUAGE}`, `{SERVER}`, nothing to configure; they describe only the logged-on session, so the other instances of a multi-instance system are not known), **default in this config.js, same on every system** (`@fixed`), **language default** (the text recorded on the dev system, overridden only if another logon language is used), or **system-specific** (no default, set in `system_parameters`). The test is: "would a person who runs this on a second system have to change it?"
+Every value a step or check uses is exactly one of four kinds, named in its comment so it can be found with a search: **built-in from the live session** (`{SYSTEM_ID}`, `{CLIENT}`, `{USER}`, `{LANGUAGE}`, `{SERVER}`, nothing to configure; they describe only the logged-on session, so the other instances of a multi-instance system are not known), **default in this config.js, same on every system** (`@fixed`), **language default** (an English text recorded on the sandbox: the skill assumes an English logon and builds no per-language support), or **system-specific** (no default, set in `system_parameters`). The test is: "would a person who runs this on a second system have to change it?"
 
 Layers, lowest to highest priority: step `config.js` < scenario `PARAMS` < step `params` < system `global.js` < system `<step>\config.js` < system `scenario.js` < command line `KEY=VALUE`. A layer can only override a key the step's `config.js` declares; a value can be a number, a boolean, a string or a list (`KEY: []`).
 
@@ -200,4 +200,4 @@ Copy this folder to `.claude\skills\sap-gui-automation\` in a working folder (or
 
 ## Limits
 
-One SAP GUI session, Windows with `cscript`, SAP GUI scripting enabled on client and server. No orchestration of many systems, no scheduling, no comparison of one system with another, no web screens, no logon or password automation. Steps that change data are recorded and tested on a sandbox first. Details: "Purpose and limits" in `SKILL.md`.
+One SAP GUI session, Windows with `cscript`, SAP GUI scripting enabled on client and server. **English only:** the skill assumes SAP GUI is used in English (it is built for a technical team); texts a check looks for are the English texts recorded on the sandbox, and a system logged on in another language fails those checks until it is logged on in English. No orchestration of many systems, no scheduling, no comparison of one system with another, no web screens, no logon or password automation. Steps that change data are recorded and tested on a sandbox first. Details: "Purpose and limits" in `SKILL.md`.

@@ -7,7 +7,7 @@
 //      < system global.js < system <step>\config.js < system scenario.js   (system parameters: the values)
 //      < command line KEY=VALUE
 //    A layer overrides only keys the config.js already has (the value keeps the type of the config.js value). A config.js value that is
-//    an array (PROFILES: []) is a list: a layer may give an array or a comma-separated text (PROFILES=a,b on the command line); in a
+//    an array (OBJECTS: []) is a list: a layer may give an array or a comma-separated text (OBJECTS=a,b on the command line); in a
 //    {PLACEHOLDER} a list is shown as its values joined by commas, and inside a regex assertion as an alternation (?:a|b|c) ("any of the values").
 //    Keys a config.js does not have are still available as {PLACEHOLDER} values inside check assertions.
 //
@@ -249,7 +249,7 @@ CK.escapeRegex = function (s) {
 };
 
 // Replaces {NAME} with the parameter value; throws for an unknown name. escapeRegex: value is escaped for use inside a regular expression.
-// A list value (an array: a step's input list, or PROFILES: [] in config.js) is its values joined by commas; inside a regular expression
+// A list value (an array: a step's input list, or OBJECTS: [] in config.js) is its values joined by commas; inside a regular expression
 // (escapeRegex) it is an alternation "any of the values", (?:a|b|c), each value escaped; an empty list matches nothing.
 // A placeholder name starts with a letter, so regex quantifiers like {2} are left alone.
 CK.subst = function (text, lookup, escapeRegex) {

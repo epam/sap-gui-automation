@@ -39,7 +39,7 @@ Runs with plain Windows Script Host. No other software and no AI is needed to ru
 4. Run `/validate /strict` (below): every `CHANGE_ME`, placeholder or default still present is reported.
 5. Log on to the new system and double-click `engine\runner.js`.
 
-In `content\<step>\config.js` a comment `default in this config.js, same on every system` (ending in `@fixed`) or `language default: ...` means the value needs nothing on another system (a language default only if the logon language differs); a comment saying "scenario.js overrides it" means the value there is only the recording. Only `system-specific` values are adjusted.
+In `content\<step>\config.js` a comment `default in this config.js, same on every system` (ending in `@fixed`) or `language default: ...` means the value needs nothing on another system (a language default is an English text; the skill assumes an English logon, so log on to SAP GUI in English); a comment saying "scenario.js overrides it" means the value there is only the recording. Only `system-specific` values are adjusted.
 
 To check the values first without touching SAP, run `cscript //nologo engine\runner.js /validate /strict` in a command window: exit code 0 = every value of the system is set, otherwise the log says which one is missing.
 ## Command line (optional)
@@ -59,4 +59,4 @@ To check the values first without touching SAP, run `cscript //nologo engine\run
 
 ## What it does not do
 
-{{LIMITS: copy the relevant lines from "Purpose and limits" of the skill, for example: no comparison with other systems, no scheduling, no web screens}}
+{{LIMITS: copy the relevant lines from "Purpose and limits" of the skill, for example: SAP GUI in English only, no comparison with other systems, no scheduling, no web screens}}
