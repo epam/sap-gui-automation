@@ -1,6 +1,6 @@
 # sap-gui-automation-examples
 
-Example SAP GUI automation projects generated with the [sap-gui-automation skill](https://git.epam.com/aliaksandr_salenka/sap-gui-automation) for [Claude Code](https://claude.com/claude-code). Each folder is a complete, runnable project: plain JScript for Windows Script Host, no other software and no AI needed to run it.
+Example SAP GUI automation projects generated with the [sap-gui-automation skill](https://git.epam.com/aliaksandr_salenka/sap-gui-automation) for [Claude Code](https://claude.com/claude-code). Each example folder is a complete, runnable project: plain JScript for Windows Script Host, no other software and no AI needed to run it. The one exception, `cost_and_effort`, is documentation only: what the research cost and what a typical script costs to generate.
 
 ## Everything here is generated
 
@@ -12,8 +12,9 @@ Example SAP GUI automation projects generated with the [sap-gui-automation skill
 |---|---|---|---|
 | [`rz10_profile_parameter`](rz10_profile_parameter) | RZ10: adds a dummy parameter to the DEFAULT profile and to every instance profile of the system (not ASCS). The profile list is read from the system at run time and passed from one step to the next; profiles that RZ10 cannot open are ignored, other failures are recorded and the rest is still processed; a report shows what was changed and SAP's confirmation. | **Yes**: saves and activates profiles | 2.8 |
 | [`system_check`](system_check) | A read-only check of a SAP system, nine steps in one scenario, with a report (one card per step: result, what was found, the screenshot). Seven steps judge their screen automatically: no locks (SM12), no update requests (SM13), no qRFC entries (SMQ1, SMQ2), no error entries in the secure storage check (SECSTORE, which runs the entry check), no red or expiring PSE in the trust manager (STRUST, which expands the tree and reads the status of every node), and RZ12 entries only of instances that SM51 lists (SM51 exports the instance list, RZ12 uses it). Two screens (SM51 instances, SLICENSE license) are evidence only, for a person. Nothing is system-specific, so there is no `system_parameters` folder. | No (read-only) | 2.10 |
+| [`cost_and_effort`](cost_and_effort) | **Not a runnable example: documentation only.** An overview of the research steps and a summary of what the research cost (measured from CodeMie analytics: $94.26 of budget, 14 sessions, 226 prompts, 2,142 tool calls), plus two estimates: what a user pays to record and test a script (from an evidence-only step to a complete scenario) and what an engine adjustment for a specific bug costs. The estimates are AI-generated from the real statistics with stated assumptions; the folder explains exactly how every number was calculated. | No (documentation only) | n/a |
 
-Where to start: `system_check` only looks at a system and shows the patterns for read-only checks (automatic checks, evidence-only steps, a list read from one screen and used by the check of a later step, a status tree read through its tooltips). `rz10_profile_parameter` shows a step that changes data, with a list passed between steps and a failure policy.
+Where to start: `system_check` only looks at a system and shows the patterns for read-only checks (automatic checks, evidence-only steps, a list read from one screen and used by the check of a later step, a status tree read through its tooltips). `rz10_profile_parameter` shows a step that changes data, with a list passed between steps and a failure policy. `cost_and_effort` is the place to look first if you want to know what it costs to generate such scripts or to adjust the engine.
 
 ## How an example is organized
 
