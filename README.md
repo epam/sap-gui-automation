@@ -41,10 +41,11 @@ The architecture of a project (engine, content, system parameters, checks, scena
 
 ## Add or update an example
 
-1. Generate the project with the skill in its own working folder, test it on a sandbox.
-2. Copy `engine\`, `content\` and the project `README.md` into a new folder here; leave out `out\`, `recordings\` and real `system_parameters\<SID>\`.
-3. Generalize the README (no system, host or customer names, no "verified on <SID>") and add the note that the folder was generated with the skill.
-4. Search the folder for system names, hosts and users before committing.
-5. Add a row to the table above, including the engine version.
+Claude Code does this, with the skill; nobody copies files or touches the engine by hand. In the working folder of a tested project, ask for example "add this project as an example to sap-gui-automation-examples", or, for an existing example, "bring `<folder>` to the current skill engine". Claude Code then:
 
-To bring an example to a newer engine, copy the skill's `engine\` folder over the example's `engine\` and re-test it; the engine version is logged at the start of every run.
+1. takes `engine\` from the skill itself (the engine is part of the skill, so an example always carries the skill's current engine, unchanged), `content\` and the project `README.md` from the project, and leaves out `out\`, `recordings\` and real `system_parameters\<SID>\`;
+2. generalizes the README (no system, host or customer names, no "verified on <SID>") and adds the note that the folder was generated with the skill;
+3. searches the folder for system names, hosts and users, and validates it without touching SAP (`/validate /strict`);
+4. adds the row to the table above, including the engine version, and shows what would be committed.
+
+Claude Code commits and pushes only when asked, never forces a push, and runs an example against SAP only when asked. To bring an example to a newer engine it copies the skill's `engine\` over the example's `engine\` and validates it; the example then has to be re-tested on a sandbox, and whether to run that test is your decision. The engine version is logged at the start of every run.
