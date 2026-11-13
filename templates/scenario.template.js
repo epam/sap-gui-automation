@@ -42,6 +42,6 @@ var SCENARIO = {
         // Optional per step: params: { NAME: "value" } (logic-level parameters for this step only),
         //                    onError: "continue" (go on with the next step when the script itself fails; default: the scenario stops).
         //                    input: { KEY: "<earlier step>.<NAME>" } (a list the earlier step exported with exportValues("<NAME>", [..]); the step's
-        //                      config.js declares KEY: [] and its run.js loops over CONFIG.KEY; see reference\scenarios-and-checks.md, "Values between steps").
+        //                      config.js declares KEY: [] and its run.js loops over CONFIG.KEY and/or its check.js uses {KEY}; see reference\scenarios-and-checks.md, "Values between steps").
     ]
 };

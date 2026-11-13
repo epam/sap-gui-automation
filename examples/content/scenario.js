@@ -18,26 +18,29 @@
 // them because its systems differ in these respects; a project where nothing differs has no system_parameters folder and lists "none" here):
 //   DATE_FORMAT      date format of the SAP users of the system, for example dd.mm.yyyy (dates @today-7 ...)
 //   UTC_OFFSET       hours between UTC and the SAP system time, for example +1 (dates @today-7 ...)
-//   SOURCE_HOST      host name of the SOURCE system of the copy; must not appear in rz12
+// rz12 needs nothing typed: it compares with {SERVER} and {SYSTEM_ID} (built in from the live session) and with the instance list that sm51 reads
+// from the system and exports (INSTANCES), see the first and the fifth step.
 var SCENARIO = {
     NAME: "checks_example",
     REPORT: true,
-    DESCRIPTION: "Example: no locks (sm12), no qRFC queue entries (smq1), no high severity log messages (sm21), no source-host leftovers (rz12), servers listed (sm50, evidence only)",
+    DESCRIPTION: "Example: no locks (sm12), no qRFC queue entries (smq1), no high severity log messages (sm21), only instances of this system in the RFC server groups (rz12, with the instance list of sm51), servers listed (sm51 and sm50, evidence only)",
     PARAMS: {
         // Look-back window of the date-range step: the last 7 days up to today. Format and time zone come from DATE_FORMAT and UTC_OFFSET (system parameters here, because this example's systems differ; otherwise the defaults).
         DATE_FROM: "@today-7",
         DATE_TO: "@today"
     },
     STEPS: [
-        // 10 - count pattern: filter in SAP with the step's parameters, then expect 0 rows (sm12\check.js)
+        // 10 - producer: evidence for a person (no check) and it exports the instance names of this system (INSTANCES), read from the grid; the rz12 step below takes them
+        { step: "sm51" },
+        // 20 - count pattern: filter in SAP with the step's parameters, then expect 0 rows (sm12\check.js)
         { step: "sm12", post: "continue" },
-        // 20 - empty classic list: the text depends on the logon language; its recorded default is in smq1\config.js (smq1\check.js)
+        // 30 - empty classic list: the text depends on the logon language; its recorded default is in smq1\config.js (smq1\check.js)
         { step: "smq1", post: "continue" },
-        // 30 - date range from the scenario PARAMS above; a finding must not stop the other checks (sm21\check.js)
+        // 40 - date range from the scenario PARAMS above; a finding must not stop the other checks (sm21\check.js)
         { step: "sm21", post: "continue" },
-        // 40 - leftover pattern: the right screen (this system is listed) and nothing of the source host (rz12\check.js)
-        { step: "rz12", post: "continue" },
-        // 50 - evidence only: no check.js, a person reads the final screenshot and dump
+        // 50 - knowledge the check lacks, read from the system instead of typed: only instances that sm51 listed may appear (rz12\check.js, ASSUMES / LIMIT in its header)
+        { step: "rz12", post: "continue", input: { INSTANCES: "sm51.INSTANCES" } },
+        // 60 - evidence only: no check.js, a person reads the final screenshot and dump
         { step: "sm50" }
     ]
 };

@@ -18,7 +18,7 @@ Projects built with this skill are generated the same way: Claude Code writes th
 | `engine\` | `runner.js` and `lib\` (screen capture, checks). One shared copy for every system; copied unchanged into a project. |
 | `templates\` | Skeletons for `run.js`, `config.js`, `check.js`, `scenario.js`, system parameters, the project README and `.gitignore`. |
 | `reference\` | Details: recording to scripts, scenarios and checks (including passing values between steps and the failure policy for loops), the optional evidence report. |
-| `examples\` | A sample recording and example steps (`content\`): read-only checks, a scenario, a report builder, and an RZ10 pair (`rz10_list`, `rz10`) that shows a list passed from one step to the next. Examples carry the defaults of the system they were recorded on: review before use. |
+| `examples\` | A sample recording and example steps (`content\`): read-only checks, a scenario, a report builder, an RZ10 pair (`rz10_list`, `rz10`) that shows a list passed from one step to the next, and an SM51 / RZ12 pair (`sm51` exports the instances of the system, `rz12` judges its list against them; inside a regex a list placeholder means "any of its values", engine 2.9). Examples carry the defaults of the system they were recorded on: review before use. |
 
 ## Architecture
 
@@ -65,7 +65,7 @@ Plain JScript for Windows Script Host (`cscript`), ES3, ASCII. No other software
 | `engine\lib\screen_capture.js` | Takes a screenshot and a sectioned text dump of the current SAP screen: session info, status bar, every control (also grids, trees, table controls and classic lists with all rows), and the raw object tree. Steps call it through `captureScreen(label)`, the runner calls it for the final screen. |
 | `engine\lib\checks.js` | Parameter layering (priority below), `{PLACEHOLDER}` substitution, dynamic dates (`@today-7`), and the assertions evaluated on a dump (`contains`, `regex`, `row`, `field`, `status`, `gridRows`). |
 
-For every step the runner: merges the parameters and writes `effective_config.js` (with the origin of every value) -> starts `run.js` with `/config:`, `/lib:` and `/capture:` on its command line -> saves the final screenshot and dump (also when `run.js` failed) -> evaluates the checks -> writes the log. Everything `run.js` needs arrives on that command line.
+For every step the runner: merges the parameters (also the lists an earlier step exported, when the scenario gives this step an `input`) and writes `effective_config.js` (with the origin of every value) -> starts `run.js` with `/config:`, `/lib:` and `/capture:` on its command line -> saves the final screenshot and dump (also when `run.js` failed) -> evaluates the checks -> writes the log. Everything `run.js` needs arrives on that command line.
 
 ### Project structure
 
@@ -110,7 +110,7 @@ Without a `scenario.js` the runner still runs every step folder in name order, w
 
 ### Checks (optional)
 
-A check judges **one screen** against a list of conditions. It is the optional part of the scenario: a step without a check is *evidence only* (its final screenshot and dump are saved and a person judges them). Checks are added only where the user wants them: an "already done?" check before a step, or a "really done?" check after it.
+A check judges **one screen** against a list of conditions. It is the optional part of the scenario: a step without a check is *evidence only* (its final screenshot and dump are saved and a person judges them). Checks are added only where the user wants them: an "already done?" check before a step, or a "really done?" check after it. **A check is restrictive, and its assumptions are shown to the user when it is built:** the session knows only its own instance, client, user and language, so a check that compares with "this system" may also report legitimate other instances of a multi-instance system. Claude first asks whether the system can tell the missing knowledge (the instances of a system are in SM51: an earlier read-only step exports them and the check step takes them as input), says whether the engine can use it, and names each assumption once with the options (read it from the system, extend the skill or engine, keep it restrictive and let a person judge, supply it as a system parameter, or make the step evidence only); the user decides; a check that FAILS on something legitimate costs one look, one that PASSES on something wrong hides a finding. Values the check can read from the live session are preferred to typed ones, and the assumption is written in the `check.js` header and the project README.
 
 **How it fits together.** The assertions live in the step (`content\<step>\check.js`); the scenario decides *when* a check runs and *what happens* on pass or fail:
 
@@ -170,13 +170,13 @@ var CHECK = { POST: { label: "no locks", expect: [ { gridRows: {}, equals: 0, if
 
 ### Parameters
 
-Every value a step or check uses is exactly one of four kinds, named in its comment so it can be found with a search: **built-in from the live session** (`{SYSTEM_ID}`, `{CLIENT}`, `{USER}`, `{LANGUAGE}`, `{SERVER}`, nothing to configure), **default in this config.js, same on every system** (`@fixed`), **language default** (the text recorded on the dev system, overridden only if another logon language is used), or **system-specific** (no default, set in `system_parameters`). The test is: "would a person who runs this on a second system have to change it?"
+Every value a step or check uses is exactly one of four kinds, named in its comment so it can be found with a search: **built-in from the live session** (`{SYSTEM_ID}`, `{CLIENT}`, `{USER}`, `{LANGUAGE}`, `{SERVER}`, nothing to configure; they describe only the logged-on session, so the other instances of a multi-instance system are not known), **default in this config.js, same on every system** (`@fixed`), **language default** (the text recorded on the dev system, overridden only if another logon language is used), or **system-specific** (no default, set in `system_parameters`). The test is: "would a person who runs this on a second system have to change it?"
 
 Layers, lowest to highest priority: step `config.js` < scenario `PARAMS` < step `params` < system `global.js` < system `<step>\config.js` < system `scenario.js` < command line `KEY=VALUE`. A layer can only override a key the step's `config.js` declares; a value can be a number, a boolean, a string or a list (`KEY: []`).
 
 ### Values between steps and loops
 
-The only way a value reaches a later step is a declared export/input: a step's `run.js` calls `exportValues("NAME", [...])` (a helper block of `run.template.js`, writing `export_NAME.txt` in its output folder), and `scenario.js` gives the later step `input: { KEY: "<step>.NAME" }`. The later step receives the list as `CONFIG.KEY`. `/validate` checks that the producer comes first and really exports the name; a missing or empty export stops the run. The engine itself never loops. A step may repeat its actions over a finite input list in its own `run.js`; what a failing item does to the rest of the list (stop, or record it and go on) is a decision taken with the user and written into the project README. `examples\content\rz10_list` and `rz10` show the pattern.
+The only way a value reaches a later step is a declared export/input: a step's `run.js` calls `exportValues("NAME", [...])` (a helper block of `run.template.js`, writing `export_NAME.txt` in its output folder), and `scenario.js` gives the later step `input: { KEY: "<step>.NAME" }`. The later step receives the list as `CONFIG.KEY` in its `run.js` and as `{KEY}` in its `check.js` (comma-joined text; inside a `regex` an "any of the values" group, engine 2.9). The file lands in the producer's output folder (`out\output\run<time>\<scenario>\s<nn>_script_<step>\export_NAME.txt`); when the consumer starts, the runner reads the file of the nearest earlier step of that name from the **current run**. `/validate` checks that the producer comes first and really exports the name; a missing or empty export stops the run. The engine itself never loops. A step may repeat its actions over a finite input list in its own `run.js`; what a failing item does to the rest of the list (stop, or record it and go on) is a decision taken with the user and written into the project README. `examples\content\rz10_list` and `rz10` show the loop pattern; `sm51` and `rz12` show a producer whose list is only used by the check of a later step (no loop).
 
 ### Evidence and report
 

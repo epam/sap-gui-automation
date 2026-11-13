@@ -12,7 +12,7 @@
 //   (built-in from the live session: {SYSTEM_ID} {CLIENT} {USER} {LANGUAGE} {SERVER} are not declared anywhere.)
 // A recorded value that a scenario overrides (an absolute date the scenario replaces with @today-N) also says "scenario.js overrides it".
 // A parameter that holds a list (values another step exported, scenario.js: input: { KEY: "<step>.<NAME>" }) is declared as an empty array, KEY: [],
-// and run.js loops over CONFIG.KEY; KEY=a,b on the command line gives it values for one run.
+// and run.js loops over CONFIG.KEY and/or check.js uses {KEY}; KEY=a,b on the command line gives it values for one run.
 var CONFIG = {
     // SAP GUI connection index (0 = first open connection).
     CONNECTION_INDEX: 0,

@@ -11,6 +11,11 @@
 //   {EMPTY_TEXT}     language default: recorded dev logon-language text, override in system_parameters only if another logon language is used
 //                                                                        (declared in {{NAME}}\config.js with the recorded text)
 //   {OTHER_HOST}     system-specific: no default, set in system_parameters\<SID>\global.js (say how to find it)
+// ASSUMES / LIMIT: what the check takes for granted that the session cannot confirm (it knows only its own instance, client, user and logon language;
+// the list is complete; ...) and what the check does where that stops being true. One line each, agreed with the user when the check was built.
+// A check is restrictive: when unsure it FAILS (or the step is evidence only); it never passes for lack of a reason to fail.
+//   ASSUMES: {{what the check takes for granted}}
+//   LIMIT:   {{where it stops being true, and what the check then reports}}
 // A {PLACEHOLDER} with no value anywhere is an ERROR before the run in a project that has no system_parameters folders, and a WARNING (the
 // check will FAIL) in a project that has them but none for the logged-on system.
 // Assertion forms and patterns: reference\scenarios-and-checks.md. Test them offline against a saved dump (both directions) before any run.

@@ -14,11 +14,5 @@ var PARAMS = {
     // Find: compare a time shown by SAP with the TimeUtc line in the CAPTURE section of a screen dump taken at the same moment; round to whole hours.
     // Used by: relative dates (@today-N) in scenario.js. Only needed because the systems of this example are in different time zones.
     // Per system: yes.
-    UTC_OFFSET: "+1",
-
-    // What: system-specific: no default, set in system_parameters\<SID>\global.js. Host name of the SOURCE system of the copy; must not appear in RFC groups, logon groups or background control objects.
-    // Find: not in SAP of the new system: ask the team that did the copy.
-    // Used by: rz12\check.js ("no leftovers of the source host"). A check against an invented host proves nothing: use CHANGE_ME until it is known.
-    // Per system: ask.
-    SOURCE_HOST: "srchost01"
+    UTC_OFFSET: "+1"
 };

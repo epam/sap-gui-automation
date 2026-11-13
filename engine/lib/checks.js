@@ -8,7 +8,7 @@
 //      < command line KEY=VALUE
 //    A layer overrides only keys the config.js already has (the value keeps the type of the config.js value). A config.js value that is
 //    an array (PROFILES: []) is a list: a layer may give an array or a comma-separated text (PROFILES=a,b on the command line); in a
-//    {PLACEHOLDER} a list is shown as its values joined by commas.
+//    {PLACEHOLDER} a list is shown as its values joined by commas, and inside a regex assertion as an alternation (?:a|b|c) ("any of the values").
 //    Keys a config.js does not have are still available as {PLACEHOLDER} values inside check assertions.
 //
 // 2. Assertions on a screen dump (the text written by lib\screen_capture.js). Every assertion is an object:
@@ -190,13 +190,13 @@ CK.mergeParams = function (base, layers) {
                 config[key] = CK.coerce(CK.isArray(values[key]) ? values[key] : CK.dynamicValue(values[key], now, dateOpts), base[key], key);
                 sources[key] = layer.source;
             } else {
-                extra[key] = CK.isArray(values[key]) ? values[key].join(",") : String(CK.dynamicValue(values[key], now, dateOpts));
+                extra[key] = CK.isArray(values[key]) ? values[key].slice(0) : String(CK.dynamicValue(values[key], now, dateOpts));
                 if (layer.declaredOnly) { unknown.push(layer.source + ": " + key); }
             }
         }
     }
     for (key in extra) { if (CK.has(extra, key)) { lookup[key] = extra[key]; } }
-    for (key in config) { if (CK.has(config, key)) { lookup[key] = CK.isArray(config[key]) ? config[key].join(",") : config[key]; } }
+    for (key in config) { if (CK.has(config, key)) { lookup[key] = CK.isArray(config[key]) ? config[key].slice(0) : config[key]; } }
     return { base: base, config: config, sources: sources, order: order, lookup: lookup, unknown: unknown };
 };
 
@@ -244,14 +244,26 @@ CK.expectPlaceholders = function (expectList) {
     return list;
 };
 
+CK.escapeRegex = function (s) {
+    return String(s).replace(/[\\\^$.*+?()\[\]{}|]/g, "\\$&");
+};
+
 // Replaces {NAME} with the parameter value; throws for an unknown name. escapeRegex: value is escaped for use inside a regular expression.
+// A list value (an array: a step's input list, or PROFILES: [] in config.js) is its values joined by commas; inside a regular expression
+// (escapeRegex) it is an alternation "any of the values", (?:a|b|c), each value escaped; an empty list matches nothing.
 // A placeholder name starts with a letter, so regex quantifiers like {2} are left alone.
 CK.subst = function (text, lookup, escapeRegex) {
     var missing = [];
     var out = String(text).replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, function (match, name) {
         if (!CK.has(lookup, name)) { missing.push(name); return match; }
-        var v = String(lookup[name]);
-        return escapeRegex ? v.replace(/[\\\^$.*+?()\[\]{}|]/g, "\\$&") : v;
+        var v = lookup[name], alt = [], n;
+        if (CK.isArray(v)) {
+            if (!escapeRegex) { return v.join(","); }
+            if (v.length === 0) { return "(?!)"; }   // "any of nothing" matches nothing; an empty group (?:) would match everything
+            for (n = 0; n < v.length; n++) { alt.push(CK.escapeRegex(v[n])); }
+            return "(?:" + alt.join("|") + ")";
+        }
+        return escapeRegex ? CK.escapeRegex(v) : String(v);
     });
     if (missing.length > 0) { throw new Error("VALUE MISSING for {" + missing.join("}, {") + "}: not a finding. Give the value a default in the step's config.js, or set it in system_parameters\\<SID>\\global.js (a system-specific value)"); }
     return out;
