@@ -11,6 +11,9 @@ Example SAP GUI automation projects generated with the [sap-gui-automation skill
 | Folder | What it does | Changes data? | Engine |
 |---|---|---|---|
 | [`rz10_profile_parameter`](rz10_profile_parameter) | RZ10: adds a dummy parameter to the DEFAULT profile and to every instance profile of the system (not ASCS). The profile list is read from the system at run time and passed from one step to the next; profiles that RZ10 cannot open are ignored, other failures are recorded and the rest is still processed; a report shows what was changed and SAP's confirmation. | **Yes**: saves and activates profiles | 2.8 |
+| [`system_check`](system_check) | A read-only check of a SAP system, nine steps in one scenario, with a report (one card per step: result, what was found, the screenshot). Seven steps judge their screen automatically: no locks (SM12), no update requests (SM13), no qRFC entries (SMQ1, SMQ2), no error entries in the secure storage check (SECSTORE, which runs the entry check), no red or expiring PSE in the trust manager (STRUST, which expands the tree and reads the status of every node), and RZ12 entries only of instances that SM51 lists (SM51 exports the instance list, RZ12 uses it). Two screens (SM51 instances, SLICENSE license) are evidence only, for a person. Nothing is system-specific, so there is no `system_parameters` folder. | No (read-only) | 2.10 |
+
+Where to start: `system_check` only looks at a system and shows the patterns for read-only checks (automatic checks, evidence-only steps, a list read from one screen and used by the check of a later step, a status tree read through its tooltips). `rz10_profile_parameter` shows a step that changes data, with a list passed between steps and a failure policy.
 
 ## How an example is organized
 
