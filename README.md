@@ -18,6 +18,110 @@ Projects built with this skill are generated the same way: Claude Code writes th
 | `reference\` | Details: recording to scripts, scenarios and checks (including passing values between steps and the failure policy for loops), the optional evidence report. |
 | `examples\` | A sample recording and example steps (`content\`): read-only checks, a scenario, a report builder, and an RZ10 pair (`rz10_list`, `rz10`) that shows a list passed from one step to the next. Examples carry the defaults of the system they were recorded on: review before use. |
 
+## Architecture
+
+### Two things: the skill and the projects it builds
+
+This repository is the **skill**: instructions for Claude Code plus a ready-made engine, templates and examples. It is generic and holds nothing about a customer, a system or a procedure. The skill never runs SAP itself. When a user asks Claude Code to automate something, Claude Code builds a **project** in the user's own working folder, using the skill as its rulebook and its source of parts. Everything specific (transactions, parameters, checks, values) goes into the project, never into the skill.
+
+```
+ THE SKILL (this repository)                         A PROJECT (generated in the user's working folder)
+ ------------------------------                      -------------------------------------------------
+ SKILL.md        rules + coaching flow  ----reads--> Claude Code follows the flow and writes:
+ engine\         runner + libraries     --copied---> engine\            same files, unchanged
+ templates\      skeleton files         --filled---> content\<step>\    run.js, config.js, check.js
+ reference\      detailed rules                      content\scenario.js, content\report.js
+ examples\       worked examples        --adapted--> system_parameters\<SID>\   (only if needed)
+                                                     recordings\         the user's SAP GUI recordings
+                                                     README.md           how to run this project
+                                                     out\                created by the runs
+```
+
+### Roles: who writes what
+
+| Part | Where | Origin | Edited per project? |
+|---|---|---|---|
+| Engine (`runner.js`, `lib\*.js`) | `engine\` in every project | **Copied** unchanged from this skill | Never. Updated only by copying the skill's newer `engine\` over it. |
+| Step skeleton (`run.js`, `config.js`) | `content\<step>\` | **Template** (`templates\run.template.js`, `config.template.js`) filled in by Claude Code | Generated per step |
+| Recorded actions inside `run.js` | `content\<step>\run.js` | **Generated** from the user's recording: noise removed, typed values replaced by `CONFIG.<NAME>` | Generated per step |
+| Parameters | `content\<step>\config.js` | **Generated**: one commented entry per parameter, defaults taken from the recording | Generated per step |
+| Assertions of a step | `content\<step>\check.js` | **Generated** from real screen dumps, tested offline against them | Optional, per step |
+| The scenario | `content\scenario.js` | **Generated** from `templates\scenario.template.js`: the steps in order, which have a pre-check and a post-check | One per project |
+| Report builder | `content\report.js` | **Generated**, starting from `examples\content\report.js`; optional | One per project |
+| System parameters | `system_parameters\<SID>\` | **Generated** from `templates\global.template.js` and `step_parameters.template.js`, only when a value really differs per system | Optional; many projects have none |
+| Project README | `README.md` | **Generated** from `templates\README.template.md` | One per project |
+| Recordings and their index | `recordings\` | **Provided by the user** (SAP GUI script recorder); index from `templates\recordings.README.template.md` | Input only, never run or edited |
+| Results | `out\` | **Produced by running** the project: logs, screenshots, dumps, effective parameters, report | Never edited; contains system data |
+
+### The engine
+
+Plain JScript for Windows Script Host (`cscript`), ES3, ASCII. No other software, no AI, no environment variables, no registry or temp-folder use; it writes only below `out\`. Its prerequisite is a logged-on SAP GUI session with scripting enabled. One copy serves every system.
+
+| File | Responsibility |
+|---|---|
+| `engine\runner.js` | The command-line entry point (double-click or `cscript //nologo runner.js [options] [step ...] [KEY=VALUE ...]`). Reads `content\scenario.js`, merges the parameters of every step, starts each `run.js` in its own hidden `cscript` process, takes the final screenshot and dump, runs the pre-/post-checks, passes exported lists from one step to a later one, writes the log, starts the report builder, and returns the exit code (0 = ok, 1 = a step or check failed, 2 = could not start). `/validate` resolves and checks everything and executes nothing against SAP; `/strict` also rejects unset system-specific values and `CHANGE_ME` markers. |
+| `engine\lib\screen_capture.js` | Takes a screenshot and a sectioned text dump of the current SAP screen: session info, status bar, every control (also grids, trees, table controls and classic lists with all rows), and the raw object tree. Steps call it through `captureScreen(label)`, the runner calls it for the final screen. |
+| `engine\lib\checks.js` | Parameter layering (priority below), `{PLACEHOLDER}` substitution, dynamic dates (`@today-7`), and the assertions evaluated on a dump (`contains`, `regex`, `row`, `field`, `status`, `gridRows`). |
+
+For every step the runner: merges the parameters and writes `effective_config.js` (with the origin of every value) -> starts `run.js` with `/config:`, `/lib:` and `/capture:` on its command line -> saves the final screenshot and dump (also when `run.js` failed) -> evaluates the checks -> writes the log. Everything `run.js` needs arrives on that command line.
+
+### Project structure
+
+```
+<working folder>\
+  engine\                 copy of this skill's engine\ (identical on every system)
+  content\                identical on every system - no system-specific values
+    scenario.js           the ONE scenario: steps in order, which checks run, what happens on pass/fail
+    report.js             optional report builder (REPORT: true in scenario.js)
+    <step>\               one folder per step, named after the transaction in lower case
+      run.js              the actions (template skeleton + recorded/generated actions)
+      config.js           the parameters of the step with their dev defaults
+      check.js            optional assertions: PRE (screen left by the previous step) / POST (screen this step ended on)
+  system_parameters\      OPTIONAL: only for values that differ per system
+    <SID>\                named after the SAP system id
+      global.js           values for every step
+      scenario.js         overrides for the scenario
+      <step>\config.js    overrides for one step
+  recordings\             SAP GUI recorder output + README.md index (input only)
+  out\                    log\run<time>.log and output\run<time>\... (evidence, report.html); never shared
+  README.md               how to run this project and what its decisions are
+```
+
+Three locations are kept apart on purpose: the **engine** (same everywhere), the **content** (the procedure, developed once on a sandbox and identical everywhere) and the **system parameters** (the only thing edited when moving to another system, and often absent). Moving a project to another system means logging on there and running it; if system parameters exist, only `system_parameters\<SID>\global.js` is edited.
+
+### Steps, checks and the scenario
+
+- A **step** is one transaction: `run.js` (actions) + `config.js` (parameters) + optional `check.js`. A step opens its own transaction with `/n<tcode>` and starts from whatever screen the previous step left; a continuation step has an empty `TRANSACTION`.
+- A **scenario** is one small linear list of steps (numbered in tens by comment). Per step it says whether a **pre-check** (judges the screen the previous step left; may `skip`, `stop` or `continue`) or a **post-check** (judges the screen the step ended on; may `stop` or `continue`) runs. There is no branching, no includes and no second scenario in a project.
+- A **check** is a list of assertions on a screen dump. Expected values are `{PLACEHOLDER}`s, never literals that belong to one system.
+- Steps that change data are recorded and tested on a sandbox first; read-only display steps may be built from scratch by looking at a dump.
+
+### Parameters
+
+Every value a step or check uses is exactly one of four kinds, named in its comment so it can be found with a search: **built-in from the live session** (`{SYSTEM_ID}`, `{CLIENT}`, `{USER}`, `{LANGUAGE}`, `{SERVER}`, nothing to configure), **default in this config.js, same on every system** (`@fixed`), **language default** (the text recorded on the dev system, overridden only if another logon language is used), or **system-specific** (no default, set in `system_parameters`). The test is: "would a person who runs this on a second system have to change it?"
+
+Layers, lowest to highest priority: step `config.js` < scenario `PARAMS` < step `params` < system `global.js` < system `<step>\config.js` < system `scenario.js` < command line `KEY=VALUE`. A layer can only override a key the step's `config.js` declares; a value can be a number, a boolean, a string or a list (`KEY: []`).
+
+### Values between steps and loops
+
+The only way a value reaches a later step is a declared export/input: a step's `run.js` calls `exportValues("NAME", [...])` (a helper block of `run.template.js`, writing `export_NAME.txt` in its output folder), and `scenario.js` gives the later step `input: { KEY: "<step>.NAME" }`. The later step receives the list as `CONFIG.KEY`. `/validate` checks that the producer comes first and really exports the name; a missing or empty export stops the run. The engine itself never loops. A step may repeat its actions over a finite input list in its own `run.js`; what a failing item does to the rest of the list (stop, or record it and go on) is a decision taken with the user and written into the project README. `examples\content\rz10_list` and `rz10` show the pattern.
+
+### Evidence and report
+
+Every run writes a log and, per step, `effective_config.js`, a final screenshot and a final screen dump (also on failure), plus a capture before each committing action unless the user chose a lighter policy. Pre-/post-checks log the dump they judged. The optional report builder reads only the log and the files it names and writes a self-contained `report.html` into the run folder; a failing builder never changes the result of the run.
+
+### The coaching flow the skill defines
+
+1. **Record or build from scratch** - the user records one flow on a sandbox (always required for anything that changes data), or Claude Code builds read-only display steps by reading dumps.
+2. **Parametrize** - split by transaction, write `run.js` and `config.js`, review every parameter with the user (which kind is it, which filters change the meaning of the result), decide whether system parameters are needed at all.
+3. **Execute and verify** - `/validate` first, then one step, then read the log and the dump together with the user. Nothing runs against SAP without the user's go-ahead; only the changed step is re-run.
+4. **Scenario (optional)** - chain steps, add pre-/post-checks built from real dumps, optionally a report.
+5. **Another system** - run as it is, or create `system_parameters\<SID>` and run `/validate /strict`.
+
+### Sharing a project
+
+A project can be handed over as a zip or a git repository. What goes in: `engine\`, `content\`, `README.md` and, if used, only a `system_parameters\TEMPLATE` with `CHANGE_ME` values. What stays out: `out\` (system data), `recordings\` (may name objects of the source system), and real `system_parameters\<SID>\` folders. Git is treated as a publication: Claude Code does not init, commit or push on its own initiative and checks the files for system data first.
+
 ## Install
 
 Copy this folder to `.claude\skills\sap-gui-automation\` in a working folder (or to your user skills folder) and start Claude Code there. Ask it, for example, to turn a SAP GUI recording (Alt+F12, Script Recording and Playback) into a reusable step. The skill creates the project folders (`engine\`, `content\`, `recordings\`, `out\`) in the working folder.
