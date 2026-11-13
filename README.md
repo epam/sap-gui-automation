@@ -45,8 +45,8 @@ This repository is the **skill**: instructions for Claude Code plus a ready-made
 | Step skeleton (`run.js`, `config.js`) | `content\<step>\` | **Template** (`templates\run.template.js`, `config.template.js`) filled in by Claude Code | Generated per step |
 | Recorded actions inside `run.js` | `content\<step>\run.js` | **Generated** from the user's recording: noise removed, typed values replaced by `CONFIG.<NAME>` | Generated per step |
 | Parameters | `content\<step>\config.js` | **Generated**: one commented entry per parameter, defaults taken from the recording | Generated per step |
-| Assertions of a step | `content\<step>\check.js` | **Generated** from real screen dumps, tested offline against them | Optional, per step |
-| The scenario | `content\scenario.js` | **Generated** from `templates\scenario.template.js`: the steps in order, which have a pre-check and a post-check | One per project |
+| Assertions of a step (**optional**) | `content\<step>\check.js` | **Generated** from real screen dumps, tested offline against them; used only where `scenario.js` gives the step a `pre:` or `post:` | Optional, per step |
+| The scenario (**mandatory**) | `content\scenario.js` | **Generated** from `templates\scenario.template.js` as soon as the first step works: the steps in order, the values passed between them, the parameters and the report switch, and (optionally) which steps have a pre-check or a post-check | Exactly one per project, always present |
 | Report builder | `content\report.js` | **Generated**, starting from `examples\content\report.js`; optional | One per project |
 | System parameters | `system_parameters\<SID>\` | **Generated** from `templates\global.template.js` and `step_parameters.template.js`, only when a value really differs per system | Optional; many projects have none |
 | Project README | `README.md` | **Generated** from `templates\README.template.md` | One per project |
@@ -71,7 +71,8 @@ For every step the runner: merges the parameters and writes `effective_config.js
 <working folder>\
   engine\                 copy of this skill's engine\ (identical on every system)
   content\                identical on every system - no system-specific values
-    scenario.js           the ONE scenario: steps in order, which checks run, what happens on pass/fail
+    scenario.js           the ONE scenario (mandatory): steps in order, values between steps, PARAMS, REPORT,
+                          and - optionally - which steps have a pre-/post-check and what happens on pass/fail
     report.js             optional report builder (REPORT: true in scenario.js)
     <step>\               one folder per step, named after the transaction in lower case
       run.js              the actions (template skeleton + recorded/generated actions)
@@ -89,12 +90,81 @@ For every step the runner: merges the parameters and writes `effective_config.js
 
 Three locations are kept apart on purpose: the **engine** (same everywhere), the **content** (the procedure, developed once on a sandbox and identical everywhere) and the **system parameters** (the only thing edited when moving to another system, and often absent). Moving a project to another system means logging on there and running it; if system parameters exist, only `system_parameters\<SID>\global.js` is edited.
 
-### Steps, checks and the scenario
+### Steps
 
-- A **step** is one transaction: `run.js` (actions) + `config.js` (parameters) + optional `check.js`. A step opens its own transaction with `/n<tcode>` and starts from whatever screen the previous step left; a continuation step has an empty `TRANSACTION`.
-- A **scenario** is one small linear list of steps (numbered in tens by comment). Per step it says whether a **pre-check** (judges the screen the previous step left; may `skip`, `stop` or `continue`) or a **post-check** (judges the screen the step ended on; may `stop` or `continue`) runs. There is no branching, no includes and no second scenario in a project.
-- A **check** is a list of assertions on a screen dump. Expected values are `{PLACEHOLDER}`s, never literals that belong to one system.
-- Steps that change data are recorded and tested on a sandbox first; read-only display steps may be built from scratch by looking at a dump.
+A **step** is one transaction: `run.js` (the actions) + `config.js` (the parameters) + an optional `check.js`. It opens its own transaction with `/n<tcode>` and starts from whatever screen the previous step left; a continuation step has an empty `TRANSACTION`. Steps that change data are recorded and tested on a sandbox first; read-only display steps may be built from scratch by looking at a dump. A step can also be run alone for development (`runner.js <step>`), without any checks.
+
+### The scenario (mandatory)
+
+Every project has **exactly one scenario**, `content\scenario.js`, even when it has a single step. It is the backbone of the project and the only thing the user starts: a double-click on `engine\runner.js` (or `runner.js` with no step name) runs it. Claude Code creates it as soon as the first step works and extends it with every later step; it is not offered as an extra.
+
+The scenario:
+- lists the **steps in the order they run**, one after the other in the same SAP session (one small linear list, numbered in tens by a comment so a step can be inserted later; no branching, no includes, no second scenario);
+- is the only place where **values passed between steps** are declared (`input`, see below), where scenario-level parameters are set (`PARAMS`, for example a look-back window `@today-7`) and where the **report** is switched on (`REPORT: true`);
+- says, per step, whether a **check** runs before or after it and what happens when the check fails;
+- carries a comment block "Values the system parameters must supply", so a person preparing another system sees at once what to set (or "none").
+
+Without a `scenario.js` the runner still runs every step folder in name order, without checks. That is only a fallback for development; a delivered project always has its scenario.
+
+### Checks (optional)
+
+A check judges **one screen** against a list of conditions. It is the optional part of the scenario: a step without a check is *evidence only* (its final screenshot and dump are saved and a person judges them). Checks are added only where the user wants them: an "already done?" check before a step, or a "really done?" check after it.
+
+**How it fits together.** The assertions live in the step (`content\<step>\check.js`); the scenario decides *when* a check runs and *what happens* on pass or fail:
+
+```
+scenario.js   { step: "change_x", pre: "skip", post: "stop" }       <- when, and the consequence
+check.js      var CHECK = { PRE:  { label, expect: [ ...assertions ] },   <- what is asserted
+                            POST: { label, expect: [ ...assertions ] } };
+
+ one scenario step:   pre-check  ->  run.js  ->  final screenshot + dump  ->  post-check  ->  next step
+                      judges the     does the     (also when run.js          judges that
+                      screen the     work         failed)                    final dump
+                      previous step
+                      left (dumped
+                      just now)
+```
+
+| In `scenario.js` | Meaning |
+|---|---|
+| `pre: "skip"` | If the pre-check **passes** ("already done"), the step's script and post-check are skipped; later steps still run. |
+| `pre: "stop"` | If the pre-check **fails**, the scenario ends before the step runs (a guard, for example "the right start screen, no popup"). |
+| `pre: "continue"` | The result is only logged. |
+| `post: "continue"` | A failed post-check is a **finding**: logged, the run goes on, the run result is FAILED at the end. |
+| `post: "stop"` | A failed post-check ends the scenario. |
+| no `pre:` / `post:` | No check: evidence only. |
+
+**Assertions** (in `expect`, all must hold) are evaluated on the text dump of the screen, not on SAP itself, so they can be built and tested offline against dumps of earlier runs:
+
+| Assertion | Judges |
+|---|---|
+| `{ field: "NAME", equals: "10" }` / `contains` | The text of an input field, checkbox or combo, found by its name. |
+| `{ row: ["a", "b"] }` | One line of a grid or list has a cell equal to each value (`partial: true` for substrings). |
+| `{ gridRows: { COL: "x" }, equals: 0 }` | The number of rows of an ALV grid (all rows, or those matching the columns); also `min` / `max`; `ifNoGrid: "zero"` for an empty list. |
+| `{ status: "S", text: "saved" }` | The status bar message type and text. |
+| `{ contains: "text" }`, `{ regex: "..." }` | A line of the dump contains the text or matches the pattern. |
+
+Every assertion can be negated (`not: true`), narrowed to a dump section (`section`), made case-insensitive and given a `label`. Expected values are `{PLACEHOLDER}`s, never literals that belong to one system: a placeholder is filled from the live session (`{SYSTEM_ID}`, `{CLIENT}`, `{USER}`...), from the step's `config.js` (same on every system, or a language default such as the text of an empty list) or, only if it differs per system, from the system parameters.
+
+**Rules and limits.**
+- A check judges the screen the step ended on (post) or the screen the previous step left (pre). To judge any other screen, put a read-only step that opens it before the step; to check in the middle of a script, split the script into two steps.
+- A check judges the whole step, not each item of a loop; per-item logic (skip, read back, verify) is in the step's `run.js`.
+- Prefer filtering in SAP with the step's own parameters and asserting on the result ("0 rows") over filtering the result afterwards.
+- Checks are developed from a dump of a real run (both directions: a screen that must pass and one that must fail) and are exercised only in a scenario run; single-step runs skip them.
+- The log records every assertion with PASS or FAIL, the value found and the path of the dump it judged. There is no "not evaluated": a check passes or fails.
+
+Example (generic): a read-only listing step judged after it ran, a change step guarded before and verified after, and a step with no check.
+
+```js
+// content\scenario.js
+STEPS: [
+    { step: "list_locks", post: "continue" },            // 10 - finding if rows exist
+    { step: "change_x",   pre: "skip", post: "stop" },   // 20 - skip when already done, stop if not verified
+    { step: "show_servers" }                             // 30 - no check: evidence only
+]
+// content\list_locks\check.js
+var CHECK = { POST: { label: "no locks", expect: [ { gridRows: {}, equals: 0, ifNoGrid: "zero" } ] } };
+```
 
 ### Parameters
 
@@ -115,7 +185,7 @@ Every run writes a log and, per step, `effective_config.js`, a final screenshot 
 1. **Record or build from scratch** - the user records one flow on a sandbox (always required for anything that changes data), or Claude Code builds read-only display steps by reading dumps.
 2. **Parametrize** - split by transaction, write `run.js` and `config.js`, review every parameter with the user (which kind is it, which filters change the meaning of the result), decide whether system parameters are needed at all.
 3. **Execute and verify** - `/validate` first, then one step, then read the log and the dump together with the user. Nothing runs against SAP without the user's go-ahead; only the changed step is re-run.
-4. **Scenario (optional)** - chain steps, add pre-/post-checks built from real dumps, optionally a report.
+4. **Scenario (always) and its checks (optional)** - the scenario is written as soon as the first step works and extended with every step; pre-/post-checks built from real dumps are added only where the user wants them; a report is optional.
 5. **Another system** - run as it is, or create `system_parameters\<SID>` and run `/validate /strict`.
 
 ### Sharing a project
