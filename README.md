@@ -192,7 +192,7 @@ Every run writes a log and, per step, `effective_config.js`, a final screenshot 
 
 ### Sharing a project
 
-A project can be handed over as a zip or a git repository. What goes in: `engine\`, `content\`, `README.md` and, if used, only a `system_parameters\TEMPLATE` with `CHANGE_ME` values. What stays out: `out\` (system data), `recordings\` (may name objects of the source system), and real `system_parameters\<SID>\` folders. Git is treated as a publication: Claude Code does not init, commit or push on its own initiative and checks the files for system data first.
+A project can be handed over as a zip or a git repository. What goes in: `engine\`, `content\`, `README.md` and, if used, only a `system_parameters\TEMPLATE` with `CHANGE_ME` values. What stays out: `out\` (system data), `recordings\` (may name objects of the source system), and real `system_parameters\<SID>\` folders. Git is treated as a publication: Claude Code does not init, commit or push on its own initiative and checks the files for system data first. **Publishing a project as an example** in a shared examples repository is also done entirely by Claude Code: it reads the target repository's conventions, copies `engine\` from the skill (never from another project), `content\` and the README, generalizes the README, scans for system data, validates, adds the repository's table row, and commits and pushes only when asked; nothing is left to the user as manual work.
 
 ## Install
 
