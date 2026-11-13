@@ -180,7 +180,7 @@ The only way a value reaches a later step is a declared export/input: a step's `
 
 ### Evidence and report
 
-Every run writes a log and, per step, `effective_config.js`, a final screenshot and a final screen dump (also on failure), plus a capture before each committing action unless the user chose a lighter policy. Pre-/post-checks log the dump they judged. The optional report builder reads only the log and the files it names and writes a self-contained `report.html` into the run folder; a failing builder never changes the result of the run.
+Every run writes a log and, per step, `effective_config.js`, a final screenshot and a final screen dump (also on failure), plus a capture before each committing action unless the user chose a lighter policy. Pre-/post-checks log the dump they judged. The optional report builder reads only the log and the files it names and writes a self-contained `report.html` into the run folder (the example is one list: one card per step with its result, what was found and the screenshot visible, no separate overview and details; the report format is asked from the user, never assumed); a failing builder never changes the result of the run.
 
 ### The coaching flow the skill defines
 

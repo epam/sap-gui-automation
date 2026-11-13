@@ -2,7 +2,8 @@
 // Use: copy to content\report.js and set REPORT: true in scenario.js; the runner starts it after the run. By hand:
 //   cscript //nologo content\report.js /out:<out folder> [/run:<run id>]
 // Reads only <out>\log\<run id>.log and the files that log names. Writes only report.html. No system-specific values in it: system, client,
-// user come from the dumps. One row per step of the scenario (PASS/FAIL of its post-checks, or evidence only).
+// user come from the dumps. ONE list, one card per step of the scenario: result (PASS/FAIL, or evidence only), what was checked and found,
+// and the final screenshot visible in the same card (no separate overview table plus hidden details).
 // This is one possible format. Rewrite it if the user wants another one (Word, Excel/CSV, a mail text, a PDF ...): keep the part that
 // parses the log and the dumps, replace the "html" part at the end (see reference\evidence-report.md). Pre-checks are not shown.
 var fso = new ActiveXObject("Scripting.FileSystemObject");
@@ -169,33 +170,6 @@ for (rr = 0; rr < ROWS.length; rr++) {
     CNT[row.key]++;
 }
 
-// ---- effective parameters of a step
-function paramsOf(st) {
-    var out = [];
-    if (st.dump === "") { return out; }
-    var stepDir = fso.GetParentFolderName(fso.GetParentFolderName(st.dump));
-    var f = stepDir + "\\effective_config.js";
-    if (!fso.FileExists(f)) { return out; }
-    var t = readText(f).split(/\r?\n/), k, mm;
-    for (k = 0; k < t.length; k++) {
-        mm = /^\s+(\w+):\s*(.*?),?\s*\/\/\s*(.*)$/.exec(t[k]);
-        if (mm && !/^(CONNECTION_INDEX|SESSION_INDEX|TRANSACTION)$/.test(mm[1])) { out.push({ name: mm[1], value: mm[2], source: mm[3] }); }
-    }
-    return out;
-}
-function capFiles(st) {
-    var res = [];
-    if (st.dump === "") { return res; }
-    var stepDir = fso.GetParentFolderName(fso.GetParentFolderName(st.dump));
-    var folders = ["screens", "screen_dumps"], f, e2;
-    for (f = 0; f < folders.length; f++) {
-        if (!fso.FolderExists(stepDir + "\\" + folders[f])) { continue; }
-        for (e2 = new Enumerator(fso.GetFolder(stepDir + "\\" + folders[f]).Files); !e2.atEnd(); e2.moveNext()) {
-            if (!/_final\./.test(e2.item().Name)) { res.push({ name: e2.item().Name, path: e2.item().Path }); }
-        }
-    }
-    return res;
-}
 
 // ---- html
 var LABEL = { pass: "PASS", fail: "FAIL", evidence: "Evidence only", error: "Script error", manual: "Manual", notrun: "Not run" };
@@ -214,7 +188,8 @@ p(".chip{display:inline-block;border:1px solid currentColor;border-radius:99px;p
 p("details{margin:4px 0}summary{cursor:pointer;color:var(--mut)}code,pre{font:12px/1.4 Consolas,monospace}pre{white-space:pre-wrap;word-break:break-word;margin:4px 0;background:var(--bg);padding:6px;border-radius:4px}");
 p(".note{border:1px solid var(--err);border-left-width:5px;background:var(--card);border-radius:6px;padding:8px 12px;margin:12px 0}");
 p("a{color:inherit}.small{font-size:12px}.ok{color:var(--pass)}.bad{color:var(--fail)}img{max-width:100%;border:1px solid var(--line);margin-top:4px}td.n{width:34px}");
-p("@media (max-width:700px){th:nth-child(3),td:nth-child(3){display:none}}");
+p(".card{background:var(--card);border:1px solid var(--line);border-left-width:5px;border-radius:8px;padding:10px 14px;margin:10px 0}.k-pass{border-left-color:var(--pass)}.k-fail{border-left-color:var(--fail)}.k-evidence{border-left-color:var(--ev)}.k-error{border-left-color:var(--err)}.k-notrun{border-left-color:var(--non)}");
+p(".head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.head b{font-size:15px}.head .chip{margin-left:auto}.num{color:var(--mut)}.what{margin:6px 0 2px}.as{font:12px/1.4 Consolas,monospace;word-break:break-word;color:var(--mut)}.card img{display:block;width:100%;max-width:1100px;margin:8px 0 4px}");
 p("</style></head><body><main>");
 p("<h1>Check report</h1>");
 p("<div class=\"mut\">System <b>" + esc(sys.sid) + "</b> client " + esc(sys.client) + " &middot; user " + esc(sys.user) + " &middot; server " + esc(sys.server) + " &middot; " + esc(info.start) + " to " + esc(info.end) + " &middot; run " + esc(info.runId) + " &middot; engine " + esc(info.engine) + "</div>");
@@ -225,74 +200,46 @@ if (info.noSystem !== "") {
 p("<div class=\"tiles\">");
 var order = ["pass", "fail", "evidence", "error", "manual", "notrun"], o;
 for (o = 0; o < order.length; o++) {
-    if (order[o] === "notrun" && CNT.notrun === 0) { continue; }
+    if ((order[o] === "notrun" || order[o] === "manual") && CNT[order[o]] === 0) { continue; }
     p("<div class=\"tile t-" + order[o] + "\"><b>" + CNT[order[o]] + "</b>" + LABEL[order[o]] + "</div>");
 }
-p("<div class=\"tile\"><b>" + ROWS.length + "</b>lines</div></div>");
-p("<p class=\"mut small\">A FAIL is a finding for a person to look at, not a defect of the automation. <b>Evidence only</b> lines have no PASS/FAIL rule: open the screenshot or the dump and judge it. <b>Manual</b> lines are not scripted (reason in the row).</p>");
-p("<h2>Results</h2><table><thead><tr><th>#</th><th>Step</th><th>Expected</th><th>Result</th><th>Found</th></tr></thead><tbody>");
-var r, part, s2, ck, t3, links;
+p("<div class=\"tile\"><b>" + ROWS.length + "</b>steps</div></div>");
+p("<div class=\"small\">Scenario result: <b class=\"" + (info.result === "OK" ? "ok" : "bad") + "\">" + esc(info.result) + "</b> (exit code " + esc(info.exitCode) + ")</div>");
+p("<p class=\"mut small\">A FAIL is a finding for a person to look at, not a defect of the automation. <b>Evidence only</b> lines have no PASS/FAIL rule: read the screenshot and judge it." + (CNT.manual > 0 ? " <b>Manual</b> lines are not scripted (listed at the end)." : "") + "</p>");
+p("<h2>Checks and evidence</h2>");
+var r, part, ck, t3, links;
 for (r = 0; r < ROWS.length; r++) {
     var R = ROWS[r];
-    var found = [];
-    for (part = 0; part < R.parts.length; part++) {
-        for (ck = 0; ck < R.parts[part].checks.length; ck++) {
-            var C = R.parts[part].checks[ck];
-            found.push("<div>" + esc(C.label.replace(/^#\w+ /, "")) + ": <b class=\"" + (C.result === "PASS" ? "ok" : "bad") + "\">" + C.result + "</b>" + (C.values !== "" ? " (" + esc(C.values) + ")" : "") + "</div>");
+    if (R.kind === "manual") { continue; }
+    var pt = R.parts[0], stp = pt.step;
+    p("<section class=\"card k-" + R.key + "\"><div class=\"head\"><span class=\"num\">#" + R.n + "</span><b>" + esc(R.item) + "</b><span class=\"chip c-" + R.key + "\">" + LABEL[R.key] + "</span></div>");
+    if (!stp) {
+        p("<p class=\"small mut\">Step was not run.</p>");
+    } else {
+        if (R.kind === "evidence") { p("<div class=\"what\">No automatic check: a person judges the screen below.</div>"); }
+        for (ck = 0; ck < pt.checks.length; ck++) {
+            var C = pt.checks[ck];
+            p("<div class=\"what\">" + esc(C.label) + (C.values !== "" ? " &mdash; found: <b>" + esc(C.values) + "</b>" : "") + "</div>");
+            for (t3 = 0; t3 < C.asserts.length; t3++) { p("<div class=\"as\"><span class=\"" + (C.asserts[t3].ok ? "ok" : "bad") + "\">" + (C.asserts[t3].ok ? "PASS" : "FAIL") + "</span> " + esc(cut(C.asserts[t3].text, 300)) + "</div>"); }
         }
-        if (R.parts[part].key === "error") { found.push("<div class=\"bad\">script " + esc(part === 0 ? R.script : R.script2) + " failed</div>"); }
-    }
-    if (R.kind === "manual") { found.push("<div class=\"mut small\">" + esc(R.reason) + "</div>"); }
-    p("<tr><td class=\"n\">" + R.n + "</td><td>" + esc(R.item) + "</td><td>" + esc(R.expected) + "</td><td><span class=\"chip c-" + R.key + "\">" + LABEL[R.key] + "</span></td><td>" + found.join("") + "</td></tr>");
-}
-p("</tbody></table>");
-
-p("<h2>Details and evidence</h2>");
-for (r = 0; r < ROWS.length; r++) {
-    var Q = ROWS[r];
-    if (Q.kind === "manual") { continue; }
-    p("<details><summary><b>#" + Q.n + "</b> " + esc(Q.item) + " &mdash; <span class=\"chip c-" + Q.key + "\">" + LABEL[Q.key] + "</span></summary>");
-    if (Q.note) { p("<p class=\"small mut\">" + esc(Q.note) + "</p>"); }
-    for (part = 0; part < Q.parts.length; part++) {
-        var stp = Q.parts[part].step;
-        if (!stp) { p("<p class=\"small mut\">Step was not run.</p>"); continue; }
-        p("<p class=\"small\"><b>" + esc(stp.script) + "</b> (step " + esc(stp.num) + (stp.seconds !== "" ? ", " + esc(stp.seconds) + " s" : "") + ")</p>");
         if (stp.failed) { p("<pre class=\"bad\">" + esc(cut(stp.error, 600)) + "</pre>"); }
-        for (ck = 0; ck < Q.parts[part].checks.length; ck++) {
-            var C2 = Q.parts[part].checks[ck];
-            p("<div class=\"small\"><b>" + esc(C2.label) + "</b></div><pre>");
-            for (t3 = 0; t3 < C2.asserts.length; t3++) { p("<span class=\"" + (C2.asserts[t3].ok ? "ok" : "bad") + "\">" + (C2.asserts[t3].ok ? "PASS" : "FAIL") + "</span> " + esc(cut(C2.asserts[t3].text, 400))); }
-            p("</pre>");
-        }
+        if (stp.shot !== "") { p("<a href=\"" + rel(stp.shot) + "\"><img loading=\"lazy\" alt=\"final screen of " + esc(stp.script) + "\" src=\"" + rel(stp.shot) + "\"></a>"); }
         links = [];
-        if (stp.shot !== "") { links.push("<a href=\"" + rel(stp.shot) + "\">final screenshot</a>"); }
-        if (stp.dump !== "") { links.push("<a href=\"" + rel(stp.dump) + "\">final screen dump</a>"); }
+        if (stp.dump !== "") { links.push("<a href=\"" + rel(stp.dump) + "\">screen dump</a>"); }
         if (stp.dump !== "") { links.push("<a href=\"" + rel(fso.GetParentFolderName(fso.GetParentFolderName(stp.dump)) + "\\effective_config.js") + "\">parameters used</a>"); }
-        p("<div class=\"small\">" + links.join(" &middot; ") + "</div>");
-        var caps = capFiles(stp), cc;
-        if (caps.length > 0) {
-            p("<div class=\"small\">Captures before each action: ");
-            for (cc = 0; cc < caps.length; cc++) { p("<a href=\"" + rel(caps[cc].path) + "\">" + esc(caps[cc].name) + "</a> "); }
-            p("</div>");
-        }
-        var prm = paramsOf(stp), pi;
-        if (prm.length > 0) {
-            p("<details><summary>Parameters used</summary><table><thead><tr><th>Name</th><th>Value</th><th>Source</th></tr></thead><tbody>");
-            for (pi = 0; pi < prm.length; pi++) {
-                p("<tr><td><code>" + esc(prm[pi].name) + "</code></td><td><code>" + esc(prm[pi].value) + "</code></td><td" + (prm[pi].source !== "config.js" ? " class=\"ok\"" : "") + ">" + esc(prm[pi].source) + "</td></tr>");
-            }
-            p("</tbody></table></details>");
-        }
-        if (stp.shot !== "") { p("<details><summary>Show final screenshot</summary><img loading=\"lazy\" alt=\"final screen of " + esc(stp.script) + "\" src=\"" + rel(stp.shot) + "\"></details>"); }
+        if (stp.shot !== "") { links.push("<a href=\"" + rel(stp.shot) + "\">full-size screenshot</a>"); }
+        p("<div class=\"small mut\">" + links.join(" &middot; ") + (stp.seconds !== "" ? " &middot; " + esc(stp.seconds) + " s" : "") + "</div>");
     }
-    p("</details>");
+    p("</section>");
 }
-p("<h2>Manual lines (not scripted)</h2><ul>");
-for (r = 0; r < ROWS.length; r++) {
-    if (ROWS[r].kind === "manual") { p("<li><b>#" + ROWS[r].n + "</b> " + esc(ROWS[r].item) + " &mdash; expected: " + esc(ROWS[r].expected) + ". <span class=\"mut\">" + esc(ROWS[r].reason) + "</span></li>"); }
+if (CNT.manual > 0) {
+    p("<h2>Manual lines (not scripted)</h2><ul>");
+    for (r = 0; r < ROWS.length; r++) {
+        if (ROWS[r].kind === "manual") { p("<li><b>#" + ROWS[r].n + "</b> " + esc(ROWS[r].item) + " &mdash; expected: " + esc(ROWS[r].expected) + ". <span class=\"mut\">" + esc(ROWS[r].reason) + "</span></li>"); }
+    }
+    p("</ul>");
 }
-p("</ul>");
-p("<p class=\"mut small\">Log: out\\log\\" + esc(info.runId) + ".log &middot; scenario result " + esc(info.result) + " &middot; exit code " + esc(info.exitCode) + ". The evidence contains system data: do not share it outside the project.</p>");
+p("<p class=\"mut small\">Log: out\\log\\" + esc(info.runId) + ".log &middot; the evidence contains system data: do not share it outside the project.</p>");
 p("</main></body></html>");
 
 writeText(RUNDIR + "\\report.html", h.join("\n"));
