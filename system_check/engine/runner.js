@@ -45,7 +45,7 @@
 // KEY=v1,v2 on the command line replaces the input. The engine itself never iterates: a loop over the values is in b's run.js.
 //
 // Output (under /out):
-//   output\run<timestamp>\<step>\screens\<step>_<timestamp>_final.bmp                         (single steps)
+//   output\run<timestamp>\<step>\screens\<step>_<timestamp>_final.png                         (single steps)
 //   output\run<timestamp>\<step>\screen_dumps\<step>_<timestamp>_final.txt
 //   output\run<timestamp>\<scenario>\sNN_<kind>_<step>\...                                  (scenario steps, same layout)
 //   log\run<timestamp>.log
@@ -54,7 +54,7 @@
 //
 // No pop-ups, console output only under cscript - except when runner.js is started without any argument by double-click (wscript):
 // then it shows one question before it touches SAP, one summary afterwards, and a message when it cannot start.
-var ENGINE_VERSION = "2.10";
+var ENGINE_VERSION = "2.11";
 
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var shell = new ActiveXObject("WScript.Shell");
@@ -604,15 +604,16 @@ function saveFinalCapture(label, name, config, outDir) {
     }
 
     var baseName = name + "_" + fileStamp(new Date()) + "_final";
-    var screenshotFile = outDir + "\\screens\\" + baseName + ".bmp";
+    var screenshotFile = outDir + "\\screens\\" + baseName + ".png";
     var dumpFile = outDir + "\\screen_dumps\\" + baseName + ".txt";
 
     ensureFolder(outDir + "\\screens");
     ensureFolder(outDir + "\\screen_dumps");
 
     try {
-        SC.screenshot(session, screenshotFile);
-        log(label + "final screenshot saved: " + screenshotFile);
+        var shot = SC.screenshot(session, screenshotFile);
+        if (shot.warn !== "") { log(label + "WARN: " + shot.warn); }
+        log(label + "final screenshot saved: " + shot.file);
     } catch (e1) {
         log(label + "ERROR: final screenshot failed: " + e1.message);
         result.ok = false;

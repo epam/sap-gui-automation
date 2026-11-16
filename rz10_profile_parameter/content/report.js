@@ -111,13 +111,18 @@ function findCapture(dir, folder, kind, profile, ext) {
     }
     return "";
 }
+// screenshot of a capture: .png, or .bmp when the engine could not convert it
+function findShot(dir, kind, profile) {
+    var p = findCapture(dir, "screens", kind, profile, ".png");
+    return p !== "" ? p : findCapture(dir, "screens", kind, profile, ".bmp");
+}
 if (change && change.dir !== "") {
     var rf = change.dir + "\\export_RESULT.txt", nf = change.dir + "\\export_NOT_OPENED.txt", k, parts, cap, version, rowText, dl, d;
     if (fso.FileExists(rf)) {
         var rl = readLines(rf);
         for (k = 0; k < rl.length; k++) {
             parts = rl[k].split("\t");
-            cap = { dump: findCapture(change.dir, "screen_dumps", "final_state", parts[0], ".txt"), shot: findCapture(change.dir, "screens", "final_state", parts[0], ".bmp") };
+            cap = { dump: findCapture(change.dir, "screen_dumps", "final_state", parts[0], ".txt"), shot: findShot(change.dir, "final_state", parts[0]) };
             version = ""; rowText = "";
             if (cap.dump !== "") {
                 dl = readText(cap.dump).split(/\r?\n/);
@@ -136,7 +141,7 @@ if (change && change.dir !== "") {
         for (k = 0; k < fl.length; k++) {
             fp = fl[k].split("\t");
             FAILED.push({ name: fp[0], phase: fp.length > 1 ? fp[1] : "", error: fp.length > 2 ? fp.slice(2).join(" ") : "",
-                dump: findCapture(change.dir, "screen_dumps", "failure", fp[0], ".txt"), shot: findCapture(change.dir, "screens", "failure", fp[0], ".bmp") });
+                dump: findCapture(change.dir, "screen_dumps", "failure", fp[0], ".txt"), shot: findShot(change.dir, "failure", fp[0]) });
         }
     }
 }
