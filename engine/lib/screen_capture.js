@@ -3,7 +3,7 @@
 // Loaded with eval(); it defines the global object SC. JScript/ES3, ASCII only. Do not run directly.
 //
 // One capture = two files with the same base name:
-//   screens\<base>.bmp         screenshot of the active window
+//   screens\<base>.png         screenshot of the active window (.bmp only if the PNG conversion failed, see SC.screenshot)
 //   screen_dumps\<base>.txt    text dump (UTF-8), layout below
 //
 // Dump layout - sections look like "=== NAME [source] ===", tables are tab-separated:
@@ -667,10 +667,38 @@ SC.dumpText = function (session, baseName, preErrors) {
 
 // ---------- saving ----------
 
-// Screenshot of the active window (a popup, if one is open). SAP GUI always writes a BMP.
-SC.screenshot = function (session, path) {
-    session.ActiveWindow.HardCopy(path, "image/bmp");
-    if (!SC.fso.FileExists(path)) { throw new Error("screenshot file was not created"); }
+// BMP -> PNG with WIA (part of Windows). Throws when WIA is missing or blocked; a partial PNG is removed.
+SC.bmpToPng = function (bmpPath, pngPath) {
+    try {
+        if (SC.fso.FileExists(pngPath)) { SC.fso.DeleteFile(pngPath, true); }
+        var img = new ActiveXObject("WIA.ImageFile");
+        img.LoadFile(bmpPath);
+        var proc = new ActiveXObject("WIA.ImageProcess");
+        proc.Filters.Add(proc.FilterInfos("Convert").FilterID);
+        proc.Filters(1).Properties("FormatID").Value = "{B96B3CAF-0728-11D3-9D7B-0000F81EF32E}";
+        proc.Apply(img).SaveFile(pngPath);
+        if (!SC.fso.FileExists(pngPath) || SC.fso.GetFile(pngPath).Size === 0) { throw new Error("PNG file was not created"); }
+    } catch (e) {
+        try { if (SC.fso.FileExists(pngPath)) { SC.fso.DeleteFile(pngPath, true); } } catch (e2) { }
+        throw e;
+    }
+};
+
+// Screenshot of the active window (a popup, if one is open). pngPath ends in .png.
+// SAP GUI always writes a BMP, which is then converted to PNG; the BMP is deleted only after the PNG is verified.
+// If the conversion fails the BMP is kept (same name, .bmp) and the capture still counts as saved.
+// Returns { file: the file that was saved, warn: "" or why the PNG could not be made }.
+SC.screenshot = function (session, pngPath) {
+    var bmpPath = pngPath.replace(/\.png$/i, ".bmp");
+    session.ActiveWindow.HardCopy(bmpPath, "image/bmp");
+    if (!SC.fso.FileExists(bmpPath)) { throw new Error("screenshot file was not created"); }
+    try {
+        SC.bmpToPng(bmpPath, pngPath);
+    } catch (e) {
+        return { file: bmpPath, warn: "PNG conversion failed (" + SC.errText(e) + "), the BMP was kept: " + bmpPath };
+    }
+    try { SC.fso.DeleteFile(bmpPath, true); } catch (e3) { }
+    return { file: pngPath, warn: "" };
 };
 
 // Writes the dump file; returns the number of lines. preErrors: see SC.dumpText.
@@ -682,7 +710,7 @@ SC.writeDump = function (session, path, preErrors) {
 };
 
 // Step capture, called from <step>\run.js. Writes
-//   <dir>\screens\<name>_<yyyymmdd_hhmmss>_NN_<label>.bmp  and  <dir>\screen_dumps\<same name>.txt
+//   <dir>\screens\<name>_<yyyymmdd_hhmmss>_NN_<label>.png  and  <dir>\screen_dumps\<same name>.txt
 // captureDir = folder given to run.js as /capture:<dir> (the runner does this); without it the capture is refused - nothing is ever written to a guessed place.
 // The dump is written even when the screenshot fails (the failure is listed in its EXTRACTION ERRORS); the error is re-thrown afterwards.
 SC.captureStep = function (session, scriptFullName, stepNumber, label, captureDir) {
@@ -698,7 +726,8 @@ SC.captureStep = function (session, scriptFullName, stepNumber, label, captureDi
     var preErrors = [];
     var shotError = null;
     try {
-        SC.screenshot(session, dir + "\\screens\\" + baseName + ".bmp");
+        var shot = SC.screenshot(session, dir + "\\screens\\" + baseName + ".png");
+        if (shot.warn !== "") { preErrors.push(["session.ActiveWindow", "WIA PNG conversion", shot.warn]); }
     } catch (e) {
         shotError = e;
         preErrors.push(["session.ActiveWindow", "HardCopy", SC.errText(e)]);

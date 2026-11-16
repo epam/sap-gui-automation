@@ -24,9 +24,9 @@ The engine (`runner.js`, `lib\`) is described in `SKILL.md`; scripts never conta
 Evidence is written by the engine under the output folder (`/out`, not into the content folder):
 
 ```
-output\run<timestamp>\<name>\screens\<name>_<yyyymmdd_hhmmss>_NN_<label>.bmp        <- created by run.js (one per captureScreen call, see "Step captures")
+output\run<timestamp>\<name>\screens\<name>_<yyyymmdd_hhmmss>_NN_<label>.png        <- created by run.js (one per captureScreen call, see "Step captures")
 output\run<timestamp>\<name>\screen_dumps\<name>_<yyyymmdd_hhmmss>_NN_<label>.txt   <- same base name as the screenshot
-output\run<timestamp>\<name>\screens\<name>_<yyyymmdd_hhmmss>_final.bmp             <- created by the runner: screen the script ended on
+output\run<timestamp>\<name>\screens\<name>_<yyyymmdd_hhmmss>_final.png             <- created by the runner: screen the script ended on
 output\run<timestamp>\<name>\screen_dumps\<name>_<yyyymmdd_hhmmss>_final.txt        <- (also when run.js failed)
 output\run<timestamp>\<name>\effective_config.js                                    <- the parameters actually used, with the origin of every value
 log\run<timestamp>.log
@@ -56,7 +56,7 @@ Inside the scenario the same files are written under `output\run<timestamp>\<sce
 
 ## Step captures
 
-Goal: document what each script does - a screenshot (`.bmp`, in `screens\`) and a dump of the screen (`.txt`, sectioned format below, in `screen_dumps\`) taken **right before** each committing action, so the saved state includes values typed but not yet sent. Both files of a capture share the base name `<name>_<yyyymmdd_hhmmss>_NN_<label>` (script name, capture time, step number, label), so a file stays identifiable when copied out of its folder; the final capture is `<name>_<yyyymmdd_hhmmss>_final`.
+Goal: document what each script does - a screenshot (`.png`, in `screens\`) and a dump of the screen (`.txt`, sectioned format below, in `screen_dumps\`) taken **right before** each committing action, so the saved state includes values typed but not yet sent. Both files of a capture share the base name `<name>_<yyyymmdd_hhmmss>_NN_<label>` (script name, capture time, step number, label), so a file stays identifiable when copied out of its folder; the final capture is `<name>_<yyyymmdd_hhmmss>_final`.
 
 **Dump format** (one UTF-8 file; implemented only in `lib\screen_capture.js`). Sections start with `=== NAME [source] ===`, the bracket says where the data comes from, tables are tab-separated:
 - `CAPTURE [lib]`: the base name of the capture, local time with UTC offset (`2026-11-04T09:32:53+01:00`), UTC time and the active window id.
@@ -91,13 +91,13 @@ If a dump misses data of a control type that is not read yet, add a reader to `l
 captureScreen("before press btnSTARTSEL"); // [CAPTURE]
 ```
 
-Label = `before <action> <component name>`, where action is `press`, `select`, `sendVKey <n>`, `doubleClick`... and the component name is the last segment of the id without type prefix noise (`btnSTARTSEL`, `btn[8]`, `menu[0]`). Labels become part of file names (`st22_20261104_084007_01_before_press_btnSTARTSEL.bmp/.txt`), so keep them short and unique per script.
+Label = `before <action> <component name>`, where action is `press`, `select`, `sendVKey <n>`, `doubleClick`... and the component name is the last segment of the id without type prefix noise (`btnSTARTSEL`, `btn[8]`, `menu[0]`). Labels become part of file names (`st22_20261104_084007_01_before_press_btnSTARTSEL.png/.txt`), so keep them short and unique per script.
 
 **Block.** Copy the `SCREEN-CAPTURE BEGIN ... END` block (a short loader for `lib\screen_capture.js` plus `captureScreen`) from `templates/run.template.js` unchanged into every `run.js` that has at least one call; omit the block from scripts with no calls (and from all scripts under policy 3).
 
 **Cleanup** (what a script owner does to remove captures): delete the block between `SCREEN-CAPTURE BEGIN` and `SCREEN-CAPTURE END` and every line ending with `// [CAPTURE]`. Nothing else in the script depends on them (the lib stays, the runner needs it).
 
-**Output**: the runner passes `/capture:<dir>` (= `output\run<ts>\<name>`); `captureScreen` writes `<dir>\screens\<base>.bmp` and `<dir>\screen_dumps\<base>.txt` (NN in the base name = call order). Run by hand, `run.js` uses its own `config.js` and captures only when started with `/lib:<engine lib folder> /capture:<folder>` (`cscript //nologo run.js /lib:<dir> /capture:<dir>`); otherwise `captureScreen` prints a message and the script goes on. The screenshot is `session.ActiveWindow.HardCopy(...)` (SAP GUI always writes BMP; a popup, if open, is what gets photographed - the dump covers all windows). A failing capture prints a message and never stops the script.
+**Output**: the runner passes `/capture:<dir>` (= `output\run<ts>\<name>`); `captureScreen` writes `<dir>\screens\<base>.png` and `<dir>\screen_dumps\<base>.txt` (NN in the base name = call order). Run by hand, `run.js` uses its own `config.js` and captures only when started with `/lib:<engine lib folder> /capture:<folder>` (`cscript //nologo run.js /lib:<dir> /capture:<dir>`); otherwise `captureScreen` prints a message and the script goes on. The screenshot is `session.ActiveWindow.HardCopy(...)` (SAP GUI always writes BMP, so the engine converts it to PNG with WIA and keeps the BMP if WIA is not available - a WARN in the log for the final screenshot, a `WIA PNG conversion` line in EXTRACTION ERRORS of the dump for a step capture; a popup, if open, is what gets photographed - the dump covers all windows). A failing capture prints a message and never stops the script.
 
 ## Building a read-only script from scratch (no recording)
 

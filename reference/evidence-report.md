@@ -20,7 +20,7 @@ If the user does not know, offer to generate the example layout from an existing
 
 - Plain JScript for `cscript` like everything else (ASCII, ES3, see `SKILL.md`), no AI and no other software. It is started by the runner; for an older run the user can start it by hand: `cscript //nologo content\report.js /out:<out folder> [/run:<run id>]`. `/out` is required (the folder given to `runner.js`); `/run` defaults to the newest log of a scenario run.
 - Reads only `<out>\log\<run id>.log` and the files that log names. Writes only `<out>\output\<run id>\report.html`. No environment variables, no temp files, no network, no external fonts or scripts: one self-contained page (inline CSS) that also opens offline.
-- Link the evidence with **relative** paths (screenshots, dumps, `effective_config.js`) and keep `report.html` in the run folder so the links work. Do not embed screenshots (BMP is large); use links and `loading="lazy"` images inside collapsed `<details>`.
+- Link the evidence with **relative** paths (screenshots, dumps, `effective_config.js`) and keep `report.html` in the run folder so the links work. Do not embed screenshots (a screenshot can be large); use links and `loading="lazy"` images inside collapsed `<details>`.
 - Escape everything that comes from the log or a dump (`&`, `<`, `>`, `"`). Write the file as UTF-8 and put `<meta charset="UTF-8">` in it.
 - Content is system-independent: system, client, user, server come from the `SESSION INFO` section of a dump; nothing is typed into the builder. Then the same builder serves every system.
 
