@@ -53,11 +53,14 @@ It provides:
 - **Safe dry run.** `/validate` checks the whole project without touching SAP; `/strict` also rejects values still marked `CHANGE_ME`.
 - **A result code** (0 = ok, 1 = a step or check failed, 2 = could not start), so another tool can start it.
 
-### Screen dumps
+### Screenshots and screen dumps
 
-After a step, the engine writes a **text dump** of the SAP screen: session info (system, client, user, language), the status bar, every control with its technical name and value, grids, trees, table controls and classic lists with all rows, and the raw object tree. The dump is the basis of everything that follows: checks are evaluated on it, so they can be built and tested offline.
+After a step, the engine saves two views of the SAP screen, with the same label so they belong together:
 
-A dump is plain text, so it is also a convenient **export for analysis with another LLM** (summarize a long list, spot what looks wrong, draft a check). Dumps contain system data: share them with an external AI service only if your rules allow it.
+- **Screenshot (picture, PNG; BMP if PNG is not available).** What the user saw, for **visual control**: a person opens it to see the screen as it was, in the log or the report. It can also go to an external tool for image-based analysis or comparison.
+- **Text dump.** The screen as text: session info (system, client, user, language), the status bar, every control with its technical name and value, grids, trees, table controls and classic lists with all rows, and the raw object tree. The dump is the basis of the checks: they are evaluated on it, so they can be built and tested offline.
+
+A dump is plain text, so it is also a convenient **export for analysis with another LLM** (summarize a long list, spot what looks wrong, draft a check), and a screenshot can be used the same way when a model reads images. Both contain system data: share them with an external AI service only if your rules allow it.
 
 ### Steps and the scenario
 
