@@ -29,9 +29,9 @@ Projects built with this skill are generated the same way: Claude Code writes th
 
 ## Architecture
 
-### Two things: the skill and the projects it builds
+### The skill and the projects it builds
 
-This repository is the **skill**: instructions for Claude Code plus a ready-made engine, templates and examples. It is generic and holds nothing about a customer, a system or a procedure. The skill never runs SAP itself. When a user asks Claude Code to automate something, Claude Code builds a **project** in the user's own working folder, using the skill as its rulebook and its source of parts. Everything specific (transactions, parameters, checks, values) goes into the project, never into the skill.
+This repository is the **skill**: instructions for Claude Code plus a ready-made engine, templates and examples. It is generic and holds nothing about a customer, a system or a procedure. When a user asks Claude Code to automate something, it builds a **project** in the user's own working folder, using the skill as its rulebook and its source of parts. Everything specific (transactions, parameters, checks, values) goes into the project, never into the skill.
 
 ```
  THE SKILL (this repository)                         A PROJECT (generated in the user's working folder)
@@ -42,164 +42,62 @@ This repository is the **skill**: instructions for Claude Code plus a ready-made
  reference\      detailed rules                      content\scenario.js, content\report.js
  examples\       worked examples        --adapted--> system_parameters\<SID>\   (only if needed)
                                                      recordings\         the user's SAP GUI recordings
-                                                     README.md           how to run this project
                                                      out\                created by the runs
 ```
 
-### Roles: who writes what
-
-| Part | Where | Origin | Edited per project? |
-|---|---|---|---|
-| Engine (`runner.js`, `lib\*.js`) | `engine\` in every project | **Copied** unchanged from this skill | Never. Updated only by copying the skill's newer `engine\` over it. |
-| Step skeleton (`run.js`, `config.js`) | `content\<step>\` | **Template** (`templates\run.template.js`, `config.template.js`) filled in by Claude Code | Generated per step |
-| Recorded actions inside `run.js` | `content\<step>\run.js` | **Generated** from the user's recording: noise removed, typed values replaced by `CONFIG.<NAME>` | Generated per step |
-| Parameters | `content\<step>\config.js` | **Generated**: one commented entry per parameter, defaults taken from the recording | Generated per step |
-| Assertions of a step (**optional**) | `content\<step>\check.js` | **Generated** from real screen dumps, tested offline against them; used only where `scenario.js` gives the step a `pre:` or `post:` | Optional, per step |
-| The scenario (**mandatory**) | `content\scenario.js` | **Generated** from `templates\scenario.template.js` as soon as the first step works: the steps in order, the values passed between them, the parameters and the report switch, and (optionally) which steps have a pre-check or a post-check | Exactly one per project, always present |
-| Report builder | `content\report.js` | **Generated**, starting from `examples\content\report.js`; optional | One per project |
-| System parameters | `system_parameters\<SID>\` | **Generated** from `templates\global.template.js` and `step_parameters.template.js`, only when a value really differs per system | Optional; many projects have none |
-| Project README | `README.md` | **Generated** from `templates\README.template.md` | One per project |
-| Recordings and their index | `recordings\` | **Provided by the user** (SAP GUI script recorder); index from `templates\recordings.README.template.md` | Input only, never run or edited |
-| Results | `out\` | **Produced by running** the project: logs, screenshots, dumps, effective parameters, report | Never edited; contains system data |
+Three locations are kept apart on purpose: the **engine** (same everywhere), the **content** (the procedure, developed once on a sandbox and identical everywhere) and the optional **system parameters** (the only thing edited when moving to another system, often absent).
 
 ### The engine
 
-Plain JScript for Windows Script Host (`cscript`), ES3, ASCII. No other software, no AI, no environment variables, no registry or temp-folder use; it writes only below `out\`. Its prerequisite is a logged-on SAP GUI session with scripting enabled. One copy serves every system.
+The engine is what actually runs a project. It is plain Windows Script Host (`cscript`) code: no other software, no AI and no installation are needed, and it writes only below the project's `out\` folder. One copy serves every system and is never edited in a project. It needs a logged-on SAP GUI session with scripting enabled (see Security).
 
-| File | Responsibility |
-|---|---|
-| `engine\runner.js` | The command-line entry point (double-click or `cscript //nologo runner.js [options] [step ...] [KEY=VALUE ...]`). Reads `content\scenario.js`, merges the parameters of every step, starts each `run.js` in its own hidden `cscript` process, takes the final screenshot and dump, runs the pre-/post-checks, passes exported lists from one step to a later one, writes the log, starts the report builder, and returns the exit code (0 = ok, 1 = a step or check failed, 2 = could not start). `/validate` resolves and checks everything and executes nothing against SAP; `/strict` also rejects unset system-specific values and `CHANGE_ME` markers. |
-| `engine\lib\screen_capture.js` | Takes a screenshot and a sectioned text dump of the current SAP screen: session info, status bar, every control (also grids, trees, table controls and classic lists with all rows), and the raw object tree. Steps call it through `captureScreen(label)`, the runner calls it for the final screen. |
-| `engine\lib\checks.js` | Parameter layering (priority below), `{PLACEHOLDER}` substitution, dynamic dates (`@today-7`), and the assertions evaluated on a dump (`contains`, `regex`, `row`, `field`, `status`, `gridRows`). |
+It provides:
+- **One entry point.** Double-click `engine\runner.js` (or run it with `cscript`) and the scenario runs: every step in order, in the same SAP session, each in its own process.
+- **Parameters.** Merges the step's defaults with the optional per-system values and anything given on the command line, and saves the result of the merge next to the evidence.
+- **Evidence for every step.** A screenshot and a text dump of the final screen (also when the step failed), and a log.
+- **Checks and exports.** Runs the checks before or after a step and hands exported lists from one step to a later one (both below).
+- **Report.** An optional HTML report built from the log.
+- **Safe dry run.** `/validate` checks the whole project without touching SAP; `/strict` also rejects values still marked `CHANGE_ME`.
+- **A result code** (0 = ok, 1 = a step or check failed, 2 = could not start), so another tool can start it.
 
-For every step the runner: merges the parameters (also the lists an earlier step exported, when the scenario gives this step an `input`) and writes `effective_config.js` (with the origin of every value) -> starts `run.js` with `/config:`, `/lib:` and `/capture:` on its command line -> saves the final screenshot and dump (also when `run.js` failed) -> evaluates the checks -> writes the log. Everything `run.js` needs arrives on that command line.
+### Screen dumps
 
-### Project structure
+After a step, the engine writes a **text dump** of the SAP screen: session info (system, client, user, language), the status bar, every control with its technical name and value, grids, trees, table controls and classic lists with all rows, and the raw object tree. The dump is the basis of everything that follows: checks are evaluated on it, so they can be built and tested offline.
 
-```
-<working folder>\
-  engine\                 copy of this skill's engine\ (identical on every system)
-  content\                identical on every system - no system-specific values
-    scenario.js           the ONE scenario (mandatory): steps in order, values between steps, PARAMS, REPORT,
-                          and - optionally - which steps have a pre-/post-check and what happens on pass/fail
-    report.js             optional report builder (REPORT: true in scenario.js)
-    <step>\               one folder per step, named after the transaction in lower case
-      run.js              the actions (template skeleton + recorded/generated actions)
-      config.js           the parameters of the step with their dev defaults
-      check.js            optional assertions: PRE (screen left by the previous step) / POST (screen this step ended on)
-  system_parameters\      OPTIONAL: only for values that differ per system
-    <SID>\                named after the SAP system id
-      global.js           values for every step
-      scenario.js         overrides for the scenario
-      <step>\config.js    overrides for one step
-  recordings\             SAP GUI recorder output + README.md index (input only)
-  out\                    log\run<time>.log and output\run<time>\... (evidence, report.html); never shared
-  README.md               how to run this project and what its decisions are
-```
+A dump is plain text, so it is also a convenient **export for analysis with another LLM** (summarize a long list, spot what looks wrong, draft a check). Dumps contain system data: share them with an external AI service only if your rules allow it.
 
-Three locations are kept apart on purpose: the **engine** (same everywhere), the **content** (the procedure, developed once on a sandbox and identical everywhere) and the **system parameters** (the only thing edited when moving to another system, and often absent). Moving a project to another system means logging on there and running it; if system parameters exist, only `system_parameters\<SID>\global.js` is edited.
+### Steps and the scenario
 
-### Steps
+A **step** is one transaction: `run.js` (the actions), `config.js` (its parameters with defaults) and an optional `check.js`. The **scenario**, `content\scenario.js`, is the one small linear list that puts the steps in order. Every project has exactly one, even with a single step. Details are in `SKILL.md` and `reference\`.
 
-A **step** is one transaction: `run.js` (the actions) + `config.js` (the parameters) + an optional `check.js`. It opens its own transaction with `/n<tcode>` and starts from whatever screen the previous step left; a continuation step has an empty `TRANSACTION`. Steps that change data are recorded and tested on a sandbox first; read-only display steps may be built from scratch by looking at a dump. A step can also be run alone for development (`runner.js <step>`), without any checks.
+### Checks
 
-### The scenario (mandatory)
+A check judges **one screen** against a list of conditions, such as a field value, a row in a list, the number of rows of a grid, the status bar message or a piece of text. The conditions live in the step's `check.js`, next to `run.js`, and are evaluated on the dump, not on SAP itself. The scenario decides **when** a check runs and what happens when it fails:
 
-Every project has **exactly one scenario**, `content\scenario.js`, even when it has a single step. It is the backbone of the project and the only thing the user starts: a double-click on `engine\runner.js` (or `runner.js` with no step name) runs it. Claude Code creates it as soon as the first step works and extends it with every later step; it is not offered as an extra.
+- **Before** a step (`pre`): skip the step if the check already passes ("already done"), stop the scenario if it fails (a guard, for example "the right start screen"), or only log the result.
+- **After** a step (`post`): a failed check is a finding that is logged while the run goes on, or it stops the scenario.
+- **No check:** the step is evidence only; the screenshot and dump are saved and a person judges them.
 
-The scenario:
-- lists the **steps in the order they run**, one after the other in the same SAP session (one small linear list, numbered in tens by a comment so a step can be inserted later; no branching, no includes, no second scenario);
-- is the only place where **values passed between steps** are declared (`input`, see below), where scenario-level parameters are set (`PARAMS`, for example a look-back window `@today-7`) and where the **report** is switched on (`REPORT: true`);
-- says, per step, whether a **check** runs before or after it and what happens when the check fails;
-- carries a comment block "Values the system parameters must supply", so a person preparing another system sees at once what to set (or "none").
+Checks are optional and restrictive on purpose: one that fails on something legitimate costs one look, one that passes on something wrong hides a finding. Claude Code builds them from dumps of real runs, shows the user their assumptions and lets the user decide. The log records every condition with PASS or FAIL, the value found and the dump that was judged.
 
-Without a `scenario.js` the runner still runs every step folder in name order, without checks. That is only a fallback for development; a delivered project always has its scenario.
+### Export: pass values to other steps
 
-### Checks (optional)
+An **export** extracts information from one screen so that a later step can use it. A step's `run.js` reads the values it needs (for example the instances of the system from SM51) and calls `exportValues("NAME", [...])`, which writes them to a small text file in its output folder. The scenario then gives a later step that list as `input`. The later step uses it in its actions (repeat them for each item of the list), in its checks (compare a screen with the list), or both. This is the only way a value travels between steps, and `/validate` checks that the producing step comes first. Examples: `sm51` and `rz12`, `rz10_list` and `rz10`.
 
-A check judges **one screen** against a list of conditions. It is the optional part of the scenario: a step without a check is *evidence only* (its final screenshot and dump are saved and a person judges them). Checks are added only where the user wants them: an "already done?" check before a step, or a "really done?" check after it. **A check is restrictive, and its assumptions are shown to the user when it is built:** the session knows only its own instance, client, user and language, so a check that compares with "this system" may also report legitimate other instances of a multi-instance system. Claude first asks whether the system can tell the missing knowledge (the instances of a system are in SM51: an earlier read-only step exports them and the check step takes them as input), says whether the engine can use it, and names each assumption once with the options (read it from the system, extend the skill or engine, keep it restrictive and let a person judge, supply it as a system parameter, or make the step evidence only); the user decides; a check that FAILS on something legitimate costs one look, one that PASSES on something wrong hides a finding. Values the check can read from the live session are preferred to typed ones, and the assumption is written in the `check.js` header and the project README.
+### Evidence and sharing
 
-**How it fits together.** The assertions live in the step (`content\<step>\check.js`); the scenario decides *when* a check runs and *what happens* on pass or fail:
+Everything a run produces goes to `out\`: the log, per step the screenshot, dump and effective parameters, and the optional `report.html`. `out\` and `recordings\` contain system data and stay out of anything shared. A project can be handed over as a zip or a git repository with `engine\`, `content\`, its README and, if used, a `system_parameters\TEMPLATE` with `CHANGE_ME` values. Claude Code does not init, commit or push on its own initiative.
 
-```
-scenario.js   { step: "change_x", pre: "skip", post: "stop" }       <- when, and the consequence
-check.js      var CHECK = { PRE:  { label, expect: [ ...assertions ] },   <- what is asserted
-                            POST: { label, expect: [ ...assertions ] } };
+## Security
 
- one scenario step:   pre-check  ->  run.js  ->  final screenshot + dump  ->  post-check  ->  next step
-                      judges the     does the     (also when run.js          judges that
-                      screen the     work         failed)                    final dump
-                      previous step
-                      left (dumped
-                      just now)
-```
+The skill uses **SAP GUI Scripting**, which SAP controls with its own settings: [SAP GUI Scripting security (SAP Help)](https://help.sap.com/docs/sap_gui_for_windows/1f190e2f59db43e192cba638ea29870b/982b5b29499b4557baca595d6f32cb26.html). Scripting has to be enabled on the server and in the SAP GUI client; whether it is allowed is the decision of the SAP security and Basis teams, not of this skill. Of particular interest is the profile parameter **`sapgui/user_scripting_per_user`**: it decides whether SAP GUI Scripting is permitted based on the authorization object **`S_SCR`** assigned to users. With it, scripting can be limited to the users and roles that really run automations, and kept off for everyone else.
 
-| In `scenario.js` | Meaning |
-|---|---|
-| `pre: "skip"` | If the pre-check **passes** ("already done"), the step's script and post-check are skipped; later steps still run. |
-| `pre: "stop"` | If the pre-check **fails**, the scenario ends before the step runs (a guard, for example "the right start screen, no popup"). |
-| `pre: "continue"` | The result is only logged. |
-| `post: "continue"` | A failed post-check is a **finding**: logged, the run goes on, the run result is FAILED at the end. |
-| `post: "stop"` | A failed post-check ends the scenario. |
-| no `pre:` / `post:` | No check: evidence only. |
-
-**Assertions** (in `expect`, all must hold) are evaluated on the text dump of the screen, not on SAP itself, so they can be built and tested offline against dumps of earlier runs:
-
-| Assertion | Judges |
-|---|---|
-| `{ field: "NAME", equals: "10" }` / `contains` | The text of an input field, checkbox or combo, found by its name. |
-| `{ row: ["a", "b"] }` | One line of a grid or list has a cell equal to each value (`partial: true` for substrings). |
-| `{ gridRows: { COL: "x" }, equals: 0 }` | The number of rows of an ALV grid (all rows, or those matching the columns); also `min` / `max`; `ifNoGrid: "zero"` for an empty list. |
-| `{ status: "S", text: "saved" }` | The status bar message type and text. |
-| `{ contains: "text" }`, `{ regex: "..." }` | A line of the dump contains the text or matches the pattern. |
-
-Every assertion can be negated (`not: true`), narrowed to a dump section (`section`), made case-insensitive and given a `label`. Expected values are `{PLACEHOLDER}`s, never literals that belong to one system: a placeholder is filled from the live session (`{SYSTEM_ID}`, `{CLIENT}`, `{USER}`...), from the step's `config.js` (same on every system, or a language default such as the text of an empty list) or, only if it differs per system, from the system parameters.
-
-**Rules and limits.**
-- A check judges the screen the step ended on (post) or the screen the previous step left (pre). To judge any other screen, put a read-only step that opens it before the step; to check in the middle of a script, split the script into two steps.
-- A check judges the whole step, not each item of a loop; per-item logic (skip, read back, verify) is in the step's `run.js`.
-- Prefer filtering in SAP with the step's own parameters and asserting on the result ("0 rows") over filtering the result afterwards.
-- Checks are developed from a dump of a real run (both directions: a screen that must pass and one that must fail) and are exercised only in a scenario run; single-step runs skip them.
-- The log records every assertion with PASS or FAIL, the value found and the path of the dump it judged. There is no "not evaluated": a check passes or fails.
-
-Example (generic): a read-only listing step judged after it ran, a change step guarded before and verified after, and a step with no check.
-
-```js
-// content\scenario.js
-STEPS: [
-    { step: "list_locks", post: "continue" },            // 10 - finding if rows exist
-    { step: "change_x",   pre: "skip", post: "stop" },   // 20 - skip when already done, stop if not verified
-    { step: "show_servers" }                             // 30 - no check: evidence only
-]
-// content\list_locks\check.js
-var CHECK = { POST: { label: "no locks", expect: [ { gridRows: {}, equals: 0, ifNoGrid: "zero" } ] } };
-```
-
-### Parameters
-
-Every value a step or check uses is exactly one of four kinds, named in its comment so it can be found with a search: **built-in from the live session** (`{SYSTEM_ID}`, `{CLIENT}`, `{USER}`, `{LANGUAGE}`, `{SERVER}`, nothing to configure; they describe only the logged-on session, so the other instances of a multi-instance system are not known), **default in this config.js, same on every system** (`@fixed`), **language default** (an English text recorded on the sandbox: the skill assumes an English logon and builds no per-language support), or **system-specific** (no default, set in `system_parameters`). The test is: "would a person who runs this on a second system have to change it?"
-
-Layers, lowest to highest priority: step `config.js` < scenario `PARAMS` < step `params` < system `global.js` < system `<step>\config.js` < system `scenario.js` < command line `KEY=VALUE`. A layer can only override a key the step's `config.js` declares; a value can be a number, a boolean, a string or a list (`KEY: []`).
-
-### Values between steps and loops
-
-The only way a value reaches a later step is a declared export/input: a step's `run.js` calls `exportValues("NAME", [...])` (a helper block of `run.template.js`, writing `export_NAME.txt` in its output folder), and `scenario.js` gives the later step `input: { KEY: "<step>.NAME" }`. The later step receives the list as `CONFIG.KEY` in its `run.js` and as `{KEY}` in its `check.js` (comma-joined text; inside a `regex` an "any of the values" group, engine 2.9). The file lands in the producer's output folder (`out\output\run<time>\<scenario>\s<nn>_script_<step>\export_NAME.txt`); when the consumer starts, the runner reads the file of the nearest earlier step of that name from the **current run**. `/validate` checks that the producer comes first and really exports the name; a missing or empty export stops the run. The engine itself never loops. A step may repeat its actions over a finite input list in its own `run.js`; what a failing item does to the rest of the list (stop, or record it and go on) is a decision taken with the user and written into the project README. `examples\content\rz10_list` and `rz10` show the loop pattern; `sm51` and `rz12` show a producer whose list is only used by the check of a later step (no loop).
-
-### Evidence and report
-
-Every run writes a log and, per step, `effective_config.js`, a final screenshot and a final screen dump (also on failure), plus a capture before each committing action unless the user chose a lighter policy. Pre-/post-checks log the dump they judged. The optional report builder reads only the log and the files it names and writes a self-contained `report.html` into the run folder (the example is one list: one card per step with its result, what was found and the screenshot visible, no separate overview and details; the report format is asked from the user, never assumed); a failing builder never changes the result of the run.
-
-### The coaching flow the skill defines
-
-1. **Record or build from scratch** - the user records one flow on a sandbox (always required for anything that changes data), or Claude Code builds read-only display steps by reading dumps.
-2. **Parametrize** - split by transaction, write `run.js` and `config.js`, review every parameter with the user (which kind is it, which filters change the meaning of the result), decide whether system parameters are needed at all.
-3. **Execute and verify** - `/validate` first, then one step, then read the log and the dump together with the user. Nothing runs against SAP without the user's go-ahead; only the changed step is re-run.
-4. **Scenario (always) and its checks (optional)** - the scenario is written as soon as the first step works and extended with every step; pre-/post-checks built from real dumps are added only where the user wants them; a report is optional.
-5. **Another system** - run as it is, or create `system_parameters\<SID>` and run `/validate /strict`.
-
-### Sharing a project
-
-A project can be handed over as a zip or a git repository. What goes in: `engine\`, `content\`, `README.md` and, if used, only a `system_parameters\TEMPLATE` with `CHANGE_ME` values. What stays out: `out\` (system data), `recordings\` (may name objects of the source system), and real `system_parameters\<SID>\` folders. Git is treated as a publication: Claude Code does not init, commit or push on its own initiative and checks the files for system data first. **Publishing a project as an example** in a shared examples repository is also done entirely by Claude Code: it reads the target repository's conventions, copies `engine\` from the skill (never from another project), `content\` and the README, generalizes the README, scans for system data, validates, adds the repository's table row, and commits and pushes only when asked; nothing is left to the user as manual work.
+What this means for projects built with the skill:
+- **No more rights than the user has.** A script runs in the user's own SAP GUI session with the user's own authorizations. It can do what that person could do by hand, nothing more.
+- **No credentials.** There is no logon or password automation. The user logs on; nothing is stored.
+- **No setting is changed.** The skill never changes a SAP, SAP GUI or user setting to make a script work. If a screen needs a setting, Claude Code reports it and the user decides.
+- **Local only.** The engine has no network access of its own and writes only to `out\`. The scripts are generated: review them, and test steps that change data on a sandbox first.
+- **Evidence is system data.** Screenshots and dumps may contain business data. Keep `out\` private, and check what may be sent to an external AI service.
 
 ## Install
 
