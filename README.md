@@ -1,8 +1,15 @@
 # sap-gui-automation - a Claude Code skill for SAP GUI automation
 
-A skill for [Claude Code](https://claude.com/claude-code) that coaches a Basis team through simple, reusable SAP GUI automations: checks after a system copy, small updates (a profile parameter, a logon group), repeatable evidence of what a screen showed. Steps are built once on a sandbox from a SAP GUI script recording (or from scratch for read-only screens), parametrized, tested with screenshots and screen dumps, and then run unchanged on other systems with plain Windows Script Host. No other software and no AI is needed to run the result.
+A skill for [Claude Code](https://claude.com/claude-code) that coaches Basis and Functional teams through simple, reusable SAP GUI automations: checks after a system copy, small updates (a profile parameter, a logon group), simple functional test cases, repeatable evidence of what a screen showed. Steps are built once on a sandbox from a SAP GUI script recording (or from scratch for read-only screens), parametrized, tested with screenshots and screen dumps, and then run unchanged on other systems with plain Windows Script Host. No other software and no AI is needed to run the result.
 
 > **Source of truth:** `SKILL.md` and the files in `reference\` are authoritative; this README is a human-readable summary of them and of the folder layout. When the skill changes (rules, engine, templates, examples), this README is updated in the same change, so the two do not drift apart.
+
+## Who it is for
+
+- **Basis team:** checks after a system copy, small configuration updates, evidence of technical screens (the examples in this repository are of this kind).
+- **Functional team:** test automation. A simple, linear test case (open a transaction, enter values, check the result on the screen) is recorded once on a sandbox, parametrized, and run again whenever it is needed, for example as a regression check after a change or an upgrade. Each run keeps screenshots, screen dumps and a log as test evidence.
+
+The same engine and rules serve both; only the content of the project differs. The limits below apply to both: no branching or loops, no test management, no comparison between systems.
 
 ## Everything here is generated
 
@@ -200,4 +207,4 @@ Copy this folder to `.claude\skills\sap-gui-automation\` in a working folder (or
 
 ## Limits
 
-One SAP GUI session, Windows with `cscript`, SAP GUI scripting enabled on client and server. **English only:** the skill assumes SAP GUI is used in English (it is built for a technical team); texts a check looks for are the English texts recorded on the sandbox, and a system logged on in another language fails those checks until it is logged on in English. No orchestration of many systems, no scheduling, no comparison of one system with another, no web screens, no logon or password automation. Steps that change data are recorded and tested on a sandbox first. Details: "Purpose and limits" in `SKILL.md`.
+One SAP GUI session, Windows with `cscript`, SAP GUI scripting enabled on client and server. **English only:** the skill assumes SAP GUI is used in English (no per-language support is built, so the user logs on in English for the run); texts a check looks for are the English texts recorded on the sandbox, and a system logged on in another language fails those checks until it is logged on in English. No orchestration of many systems, no scheduling, no comparison of one system with another, no web screens, no logon or password automation. Steps that change data are recorded and tested on a sandbox first. Details: "Purpose and limits" in `SKILL.md`.
