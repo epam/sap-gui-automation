@@ -1,15 +1,8 @@
 # sap-gui-automation - a Claude Code skill for SAP GUI automation
 
-A skill for [Claude Code](https://claude.com/claude-code) that coaches Basis and Functional teams through simple, reusable SAP GUI automations: checks after a system copy, small updates (a profile parameter, a logon group), simple functional test cases, repeatable evidence of what a screen showed. Steps are built once on a sandbox from a SAP GUI script recording (or from scratch for read-only screens), parametrized, tested with screenshots and screen dumps, and then run unchanged on other systems with plain Windows Script Host. No other software and no AI is needed to run the result.
+A skill for [Claude Code](https://claude.com/claude-code) that coaches SAP teams through simple, reusable SAP GUI automations: checks after a system copy, small updates (a profile parameter, a logon group), test automation, repeatable evidence of what a screen showed. Steps are built once on a sandbox from a SAP GUI script recording (or from scratch for read-only screens), parametrized, tested with screenshots and screen dumps, and then run unchanged on other systems with plain Windows Script Host. No other software and no AI is needed to run the result.
 
 > **Source of truth:** `SKILL.md` and the files in `reference\` are authoritative; this README is a human-readable summary of them and of the folder layout. When the skill changes (rules, engine, templates, examples), this README is updated in the same change, so the two do not drift apart.
-
-## Who it is for
-
-- **Basis team:** checks after a system copy, small configuration updates, evidence of technical screens (the examples in this repository are of this kind).
-- **Functional team:** test automation. A simple, linear test case (open a transaction, enter values, check the result on the screen) is recorded once on a sandbox, parametrized, and run again whenever it is needed, for example as a regression check after a change or an upgrade. Each run keeps screenshots, screen dumps and a log as test evidence.
-
-The same engine and rules serve both; only the content of the project differs. The limits below apply to both: no branching or loops, no test management, no comparison between systems.
 
 ## Everything here is generated
 
