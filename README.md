@@ -63,6 +63,26 @@ A dump is plain text, so it is also a convenient **export for analysis with anot
 
 A **step** is one transaction: `run.js` (the actions), `config.js` (its parameters with defaults) and an optional `check.js`. The **scenario**, `content\scenario.js`, is the one small linear list that puts the steps in order. Every project has exactly one, even with a single step. Details are in `SKILL.md` and `reference\`.
 
+### Parameters
+
+Every value a step uses (a field value, a date window, a name to look for) is a parameter. Parameters come from up to three places, and a value is set in the place that matches how far it has to be the same:
+
+- **Step level, `content\<step>\config.js`.** Declares every parameter of the step with a default and a comment saying what kind of value it is. It is identical on every system and is the only place a parameter has to be declared.
+- **Scenario level, `PARAMS` in `content\scenario.js`** (and a step's own `params` there). Values of the procedure itself, for example a look-back window `@today-7`. Also identical on every system.
+- **System level, `system_parameters\`, optional.** Used only when a value really differs per system. The folder is named after the SAP system id (`system_parameters\<SID>\`) and the engine picks the one that matches the system the user is logged on to (`/system:<dir>` chooses another). It mirrors `content\`: `global.js` holds values for every step, `<step>\config.js` overrides one step, `scenario.js` overrides the scenario's values. Only values that differ are written there. Many projects have no `system_parameters\` at all.
+
+When the same parameter is set in more than one place, the later (higher) one wins. From lowest to highest priority:
+
+1. `config.js` of the step (default)
+2. scenario `PARAMS`, then the step's `params` in `scenario.js`
+3. `system_parameters\<SID>\global.js`
+4. `system_parameters\<SID>\<step>\config.js`
+5. `system_parameters\<SID>\scenario.js`
+6. a list exported by an earlier step (see Export)
+7. command line `KEY=VALUE`
+
+A higher layer replaces a parameter the step's `config.js` declares and keeps its type. The engine writes the result of the merge, with the origin of every value, to `effective_config.js` next to the evidence of each step, so it is always visible what a step really ran with.
+
 ### Checks
 
 A check judges **one screen** against a list of conditions, such as a field value, a row in a list, the number of rows of a grid, the status bar message or a piece of text. The conditions live in the step's `check.js`, next to `run.js`, and are evaluated on the dump, not on SAP itself. The scenario decides **when** a check runs and what happens when it fails:
