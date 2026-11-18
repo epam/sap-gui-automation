@@ -17,8 +17,8 @@ Projects built with this skill are generated the same way: Claude Code writes th
 | `SKILL.md` | The skill: how Claude Code coaches the user through recording, parametrizing, testing and moving a flow to another system, and the rules it follows. Claude Code loads this file. |
 | `engine\` | `runner.js` and `lib\` (screen capture, checks). One shared copy for every system; copied unchanged into a project. |
 | `templates\` | Skeletons for `run.js`, `config.js`, `check.js`, `scenario.js`, system parameters, the project README and `.gitignore`. |
-| `reference\` | Details: recording to scripts, scenarios and checks (including passing values between steps and the failure policy for loops), the optional evidence report. |
-| `examples\` | A sample recording and example steps (`content\`): read-only checks, a scenario, a report builder, an RZ10 pair (`rz10_list`, `rz10`) that shows a list passed from one step to the next, and an SM51 / RZ12 pair (`sm51` exports the instances of the system, `rz12` judges its list against them; inside a regex a list placeholder means "any of its values", engine 2.9), and a `strust` step that expands a status tree and judges the status tooltip of every node (the dump reads node tooltips since engine 2.10). `triage_experience.md` is an experience log of which transactions fell into which triage class on one checklist (a hint, not a rule). Examples carry the defaults of the system they were recorded on: review before use. |
+| `reference\` | Details: recording to scripts, parameters, scenarios and checks (including passing values between steps), the optional evidence report. |
+| `examples\` | A sample recording and example steps (`content\`): read-only checks, a scenario, a report builder, two pairs that show a list passed from one step to the next (`rz10_list` / `rz10`, `sm51` / `rz12`) and a `strust` step that judges every node of a status tree. `triage_experience.md` is an experience log of which transactions were easy or hard to automate on one checklist (a hint, not a rule). Examples carry the defaults of the system they were recorded on: review before use. |
 
 ## Architecture
 
@@ -60,7 +60,7 @@ After a step, the engine saves two views of the SAP screen, with the same label 
 - **Screenshot (picture, PNG; BMP if PNG is not available).** What the user saw, for **visual control**: a person opens it to see the screen as it was, in the log or the report. It can also go to an external tool for image-based analysis or comparison.
 - **Text dump.** The screen as text: session info (system, client, user, language), the status bar, every control with its technical name and value, grids, trees, table controls and classic lists with all rows, and the raw object tree. The dump is the basis of the checks: they are evaluated on it, so they can be built and tested offline.
 
-A dump is plain text, so it is also a convenient **export for analysis with another LLM** (summarize a long list, spot what looks wrong, draft a check), and a screenshot can be used the same way when a model reads images. Both contain system data: share them with an external AI service only if your rules allow it.
+A dump is plain text, so it is also a convenient **export for analysis with another LLM** (summarize a long list, spot what looks wrong, draft a check). Both contain system data: share them with an external AI service only if your rules allow it.
 
 ### Steps and the scenario
 
@@ -68,7 +68,7 @@ A **step** is one transaction: `run.js` (the actions), `config.js` (its paramete
 
 ### Parameters
 
-Every value a step uses (a field value, a date window, a name to look for) is a parameter. Parameters come from up to three places, and a value is set in the place that matches how far it has to be the same:
+Every value a step uses (a field value, a date window, a name to look for) is a parameter. Parameters are set on three levels, and a value goes to the level that matches how far it has to be the same (the command line and exports from earlier steps can override them, see the priority below):
 
 - **Step level, `content\<step>\config.js`.** Declares every parameter of the step with a default and a comment saying what kind of value it is. It is identical on every system and is the only place a parameter has to be declared.
 - **Scenario level, `PARAMS` in `content\scenario.js`** (and a step's own `params` there). Values of the procedure itself, for example a look-back window `@today-7`. Also identical on every system.
@@ -110,7 +110,7 @@ The skill uses **SAP GUI Scripting**, which SAP controls with its own settings: 
 
 What this means for projects built with the skill:
 - **No more rights than the user has.** A script runs in the user's own SAP GUI session with the user's own authorizations. It can do what that person could do by hand, nothing more.
-- **No credentials.** There is no logon or password automation. The user logs on; nothing is stored.
+- **No credentials.** There is no logon or password automation. The user logs on; no password is stored or handled by the skill.
 - **No setting is changed.** The skill never changes a SAP, SAP GUI or user setting to make a script work. If a screen needs a setting, Claude Code reports it and the user decides.
 - **Local only.** The engine has no network access of its own and writes only to `out\`. The scripts are generated: review them, and test steps that change data on a sandbox first.
 - **Evidence is system data.** Screenshots and dumps may contain business data. Keep `out\` private, and check what may be sent to an external AI service.
