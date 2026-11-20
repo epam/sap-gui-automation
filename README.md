@@ -38,7 +38,16 @@ The architecture of a project (engine, content, system parameters, checks, scena
 2. Read the README of the example, especially what it changes.
 3. Check it without touching SAP: in PowerShell or a command window, `cscript //nologo engine\runner.js /validate /strict` (exit code 0 = ready).
 4. Run it: double-click `engine\runner.js` (it asks before it starts), or run one step first as the example README suggests.
+
+   ![Start of the scenario](docs/Start_script.png)
+
+   ![End of the scenario](docs/End_script.png)
+
 5. Results (log, screenshots, screen dumps, report) are written to an `out\` folder next to `engine\`. They contain system data: do not share them.
+
+   ![Report, summary](docs/Report1.png)
+
+   ![Report, step details](docs/Report2.png)
 
 ## Add or update an example
 
