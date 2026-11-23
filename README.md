@@ -47,7 +47,8 @@ The engine is what actually runs a project. It is plain Windows Script Host (`cs
 It provides:
 - **One entry point.** Double-click `engine\runner.js` (or run it with `cscript`) and the scenario runs: every step in order, in the same SAP session, each in its own process.
 - **Parameters.** Merges the step's defaults with the optional per-system values and anything given on the command line, and saves the result of the merge next to the evidence.
-- **Evidence for every step.** A screenshot and a text dump of the final screen (also when the step failed), and a log.
+- **Evidence for every step.** A screenshot and a text dump of the final screen (also when the step failed), and a log. The run summary is one log write and a failed log write is retried (engine 2.12), because security software on a client machine once blocked a run on the burst of small log writes at its end; the report can then be built by hand from the log.
+- **A run that goes on after an error.** `onError: "continue"` on a step lets the scenario go on when that step's script cannot run (recommended for a checklist of independent read-only steps).
 - **Checks and exports.** Runs the checks before or after a step and hands exported lists from one step to a later one (both below).
 - **Report.** An optional HTML report built from the log.
 - **Safe dry run.** `/validate` checks the whole project without touching SAP; `/strict` also rejects values still marked `CHANGE_ME`.

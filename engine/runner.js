@@ -54,7 +54,7 @@
 //
 // No pop-ups, console output only under cscript - except when runner.js is started without any argument by double-click (wscript):
 // then it shows one question before it touches SAP, one summary afterwards, and a message when it cannot start.
-var ENGINE_VERSION = "2.11";
+var ENGINE_VERSION = "2.12";
 
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var shell = new ActiveXObject("WScript.Shell");
@@ -264,12 +264,40 @@ var LOG_FILE = OUT_ROOT + "\\log\\" + RUN_ID + ".log";
 ensureFolder(OUT_DIR);
 ensureFolder(OUT_ROOT + "\\log");
 
+// Appends text to the log file. A write that fails (for example blocked for a moment by security software on a client machine) is retried twice after a short pause;
+// if it still fails the text is dropped, because a lost log line must not stop a run. Returns true when the text was written.
+function appendLog(text) {
+    var attempt, file;
+    for (attempt = 0; attempt < 3; attempt++) {
+        file = null;
+        try {
+            file = fso.OpenTextFile(LOG_FILE, 8, true);
+            file.Write(text);
+            file.Close();
+            return true;
+        } catch (e) {
+            try { if (file !== null) { file.Close(); } } catch (e2) { }
+            WScript.Sleep(300);
+        }
+    }
+    return false;
+}
+
 function log(message) {
     var line = logStamp(new Date()) + "  " + message;
-    var file = fso.OpenTextFile(LOG_FILE, 8, true);
-    file.WriteLine(line);
-    file.Close();
+    appendLog(line + "\r\n");
     if (PRINT_TO_CONSOLE) { WScript.Echo(line); }
+}
+
+// Several log lines in ONE file operation (open, append, close once). Used for the run summary, which is otherwise a burst of open/append/close cycles on the same file
+// within a second. The lines are the same as with log().
+function logMany(messages) {
+    var stamp = logStamp(new Date());
+    var text = [];
+    var k;
+    for (k = 0; k < messages.length; k++) { text.push(stamp + "  " + messages[k]); }
+    appendLog(text.join("\r\n") + "\r\n");
+    if (PRINT_TO_CONSOLE) { WScript.Echo(text.join("\n")); }
 }
 
 
@@ -1064,9 +1092,10 @@ function runScenario() {
         }
     }
 
-    log(label + "summary:");
-    for (s = 0; s < summary.length; s++) { log(label + "  " + summary[s]); }
-    log(label + "scenario " + (allOk ? "OK" : "FAILED"));
+    var endLines = [label + "summary:"];
+    for (s = 0; s < summary.length; s++) { endLines.push(label + "  " + summary[s]); }
+    endLines.push(label + "scenario " + (allOk ? "OK" : "FAILED"));
+    logMany(endLines);
     return allOk;
 }
 
