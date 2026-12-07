@@ -73,7 +73,10 @@ function startConsoleLog(file) {
 
 eval(readText(ENGINE_DIR + "\\lib\\rfc.js"));
 
-function stop(text) { WScript.Echo("ERROR: " + text); WScript.Quit(2); }
+function stop(text) {
+    if (CONSOLE_FILE !== "") { say("ERROR: " + text); } else { WScript.Echo("ERROR: " + text); }   // once the run folder exists the message is also kept in console.log
+    WScript.Quit(2);
+}
 
 // ---------- arguments ----------
 var ARGS = (function () {
@@ -254,6 +257,35 @@ startConsoleLog(RUN_DIR + "\\console.log");
 shell.CurrentDirectory = RUN_DIR;   // the SAP RFC library writes dev_rfc.log into the current folder
 say("RFC automation, engine " + ENGINE_VERSION + ", run " + RUN_ID + ", " + TASKS.length + " task(s). Output: " + RUN_DIR);
 
+// /raw: the raw answer of every call is written right after the call (an answer can no longer be read once the same function module is called again).
+function writeRaw(c) {
+    var lines, t, s, k, r, smp, row, cell;
+    lines = ["call " + c.no + " | task " + (c.task === "" ? "engine" : c.task) + " | " + c.fm + " | inputs: " + c.inputs + " | " + c.result + (c.exception ? " " + c.exception : "") + (c.error ? " " + c.error : "") + " | " + c.ms + " ms"];
+    if (c.ok) {
+        s = c.scalars();
+        for (k = 0; k < s.length; k++) { lines.push("scalar " + s[k]); }
+        for (t in c.rowCounts) {
+            if (!has(c.rowCounts, t)) { continue; }
+            smp = c.sample(t, RAW_MAX_ROWS);
+            lines.push("");
+            lines.push("table " + t + ": " + c.rowCounts[t] + " row(s)" + (c.rowCounts[t] > RAW_MAX_ROWS ? ", the first " + RAW_MAX_ROWS + " are written" : ""));
+            lines.push(smp.names.join("\t"));
+            for (r = 0; r < smp.rows.length; r++) {
+                row = [];
+                for (cell = 0; cell < smp.rows[r].length; cell++) { row.push(tsvCell(smp.rows[r][cell])); }
+                lines.push(row.join("\t"));
+            }
+        }
+    }
+    writeUtf8(RUN_DIR + "\\raw\\" + two(c.no) + "_" + c.fm.replace(/[\/\\:*?"<>|]/g, "_") + ".txt", lines.join("\r\n") + "\r\n");
+}
+if (ARGS.raw) {
+    ensureFolder(RUN_DIR + "\\raw");
+    RFC.onCall = function (rec) {
+        try { writeRaw(rec); } catch (e) { say("WARN: the raw data of call " + rec.no + " could not be written: " + msg(e)); }
+    };
+}
+
 var err = RFC.logon();
 if (err !== "") { stop(err); }
 say("Logged on: system " + RFC.info.sid + ", client " + RFC.info.client + ", user " + RFC.info.user + ", host " + RFC.info.host + ", language " + (RFC.info.language === "" ? "(not reported)" : RFC.info.language));
@@ -365,35 +397,6 @@ var RUN_TASKS = [];
     }
 })();
 
-// The raw answers are read from the call objects, so they are written before logging off.
-if (ARGS.raw) {
-    (function () {
-        var i, c, lines, t, s, k, r, smp, row, cell;
-        say("writing the raw data of " + RFC.trace.length + " call(s) to " + RUN_DIR + "\\raw ...");
-        ensureFolder(RUN_DIR + "\\raw");
-        for (i = 0; i < RFC.trace.length; i++) {
-            c = RFC.trace[i];
-            lines = ["call " + c.no + " | task " + (c.task === "" ? "engine" : c.task) + " | " + c.fm + " | inputs: " + c.inputs + " | " + c.result + (c.exception ? " " + c.exception : "") + (c.error ? " " + c.error : "") + " | " + c.ms + " ms"];
-            if (c.ok) {
-                s = c.scalars();
-                for (k = 0; k < s.length; k++) { lines.push("scalar " + s[k]); }
-                for (t in c.rowCounts) {
-                    if (!has(c.rowCounts, t)) { continue; }
-                    smp = c.sample(t, RAW_MAX_ROWS);
-                    lines.push("");
-                    lines.push("table " + t + ": " + c.rowCounts[t] + " row(s)" + (c.rowCounts[t] > RAW_MAX_ROWS ? ", the first " + RAW_MAX_ROWS + " are written" : ""));
-                    lines.push(smp.names.join("\t"));
-                    for (r = 0; r < smp.rows.length; r++) {
-                        row = [];
-                        for (cell = 0; cell < smp.rows[r].length; cell++) { row.push(tsvCell(smp.rows[r][cell])); }
-                        lines.push(row.join("\t"));
-                    }
-                }
-            }
-            writeUtf8(RUN_DIR + "\\raw\\" + two(c.no) + "_" + c.fm.replace(/[\/\\:*?"<>|]/g, "_") + ".txt", lines.join("\r\n") + "\r\n");
-        }
-    })();
-}
 RFC.logoff();
 
 // ---------- output ----------

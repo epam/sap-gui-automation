@@ -21,6 +21,8 @@ Observed with `SAP.LogonControl.1` and `SAP.Functions` (SAP GUI 8, 64-bit) from 
 - Reading a large table cell by cell is slow (about 15 s for 36000 rows of one column); reading every column of every row takes minutes. Read only what is needed.
 - A result can be capped by the function module (for example 200000 lines per call): treat a result of exactly that size as truncated.
 
+- **`Functions.Add("FM")` returns the same call object when the function module is already in the collection**, with the tables of the previous call: a function module that appends to its tables (`TH_SERVER_LIST` does) then returns 1, 2, 3 ... rows on repeated calls. Call `Functions.Remove("FM")` before `Add` to get a fresh object; the older object can then no longer be read. (The engine does this in every call.)
+
 ## Writing inputs
 
 - Scalars: `fn.Exports("NAME").Value = "text"`; dates as `YYYYMMDD` text work. Read the value back: a date reads back as a COM date.

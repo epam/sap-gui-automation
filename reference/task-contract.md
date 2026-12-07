@@ -58,6 +58,8 @@ The **answer object** returned by `engine.call`:
 
 Values are text: COM dates become `YYYY-MM-DD`, times `HH:MM:SS`, trailing blanks are removed.
 
+**An answer can be read only until the same function module is called again.** The engine gives every call a fresh call object (SAP.Functions would otherwise hand back the old one with the tables of the previous call, and the tables would accumulate). Once a later call of the same function module has replaced it, `cell`, `value`, `field` and an unread `rows` of the earlier answer fail with "the answer of call N can no longer be read" and the task ends with `ERROR`: read what you need (rows, cells, fields) before the next call of that function module, as the SM21 task does for each server in turn. `count`, `ok`, `result`, `exception` and rows already read stay available. The raw data log (`/raw`) is written right after each call for the same reason.
+
 ## What the engine does
 
 - **Per call:** records it in the trace (task, label, function module, inputs, result, duration, row counts per table, warnings) and prints it.

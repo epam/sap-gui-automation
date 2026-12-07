@@ -6,7 +6,7 @@ function two(n) { return ("0" + n).slice(-2); }
 function ymd(d) { return d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()); }
 function stamp(d) { return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + " " + two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds()); }
 function fileStamp(d) { return ymd(d) + "_" + two(d.getHours()) + two(d.getMinutes()) + two(d.getSeconds()); }
-function msg(e) { return (e.message || e.description || String(e)) + " [0x" + ((e.number >>> 0).toString(16)) + "]"; }
+function msg(e) { return (e.message || e.description || String(e)) + (e.number ? " [0x" + ((e.number >>> 0).toString(16)) + "]" : ""); }
 function quiet(f) { try { return { ok: true, v: f() }; } catch (e) { return { ok: false, err: msg(e) }; } }
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }

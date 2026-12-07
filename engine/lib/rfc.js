@@ -5,9 +5,18 @@ var RFC = {
     conn: null,
     funcs: null,
     trace: [],
+    latest: {},        // the newest call record of each function module
+    onCall: null,      // optional hook, called with the record at the end of every call
     task: "",
     info: { sid: "?", host: "?", release: "?", db: "?", os: "?", client: "?", user: "?", language: "" }
 };
+
+// An error whose text is already complete (the engine does not append the COM error code to it).
+function fail(text) {
+    var e = new Error(text);
+    e.custom = true;
+    return e;
+}
 
 function items(coll) {
     var n = quiet(function () { return coll.Count; });
@@ -65,10 +74,14 @@ RFC.call = function (label, fm, inputs, opts) {
     RFC.trace.push(rec);
     say(prefix + "call " + fm + "  [" + rec.inputs + "]");
     try {
-        fn = RFC.funcs.Add(fm);
+        // Add returns the same call object for the same function module, with the tables of the previous call (they would accumulate): always start from a new one.
+        quiet(function () { RFC.funcs.Remove(fm); return true; });
+        if (RFC.latest[fm]) { RFC.latest[fm].stale = true; }   // its call object is gone: its answer can no longer be read from SAP
+        RFC.latest[fm] = rec;
+        try { fn = RFC.funcs.Add(fm); } catch (e0) { throw fail("function module " + fm + " could not be loaded (does it exist, and is it RFC-enabled, on this system?): " + msg(e0)); }
         for (key in inputs) {
             if (!has(inputs, key)) { continue; }
-            fn.Exports(key).Value = inputs[key];
+            try { fn.Exports(key).Value = inputs[key]; } catch (e1) { throw fail("input " + key + " does not exist in " + fm + " or cannot be set: " + msg(e1)); }
             back = norm(fn.Exports(key).Value).replace(/-/g, "");
             if (back !== String(inputs[key])) { rec.warns.push("input " + key + " sent [" + inputs[key] + "] reads back [" + back + "]"); }
         }
@@ -107,7 +120,7 @@ RFC.call = function (label, fm, inputs, opts) {
         if (cr) { rec.result = "OK"; } else { rec.result = "EXCEPTION"; rec.exception = String(fn.Exception); }
     } catch (e) {
         rec.result = "ERROR";
-        rec.error = msg(e);
+        rec.error = e.custom ? e.message : msg(e);
     }
     if (rec.result === "OK") {
         list = items(fn.Tables);
@@ -120,7 +133,12 @@ RFC.call = function (label, fm, inputs, opts) {
     }
 
     rec.ok = (rec.result === "OK");
-    rec.problem = function () { return rec.result === "EXCEPTION" ? "exception " + rec.exception : (rec.result === "ERROR" ? rec.error : ""); };
+    rec.stale = false;
+    // Reading from SAP is only possible while no later call of the same function module has replaced this call object; failing loudly beats returning empty data.
+    function live() {
+        if (rec.stale) { throw fail("the answer of call " + rec.no + " (" + fm + ") can no longer be read: the same function module was called again. Read what you need (rows, cells, fields) before calling it again."); }
+    }
+    rec.problem =function () { return rec.result === "EXCEPTION" ? "exception " + rec.exception : (rec.result === "ERROR" ? rec.error : ""); };
     rec.count = function (t) { return typeof rec.rowCounts[t] === "number" ? rec.rowCounts[t] : 0; };
     rec.names = function (t) {
         var o = rec.tobjs[t], n = [], c, cnt;
@@ -134,6 +152,7 @@ RFC.call = function (label, fm, inputs, opts) {
         var o = rec.tobjs[t], names, out = [], n, c, row, k;
         if (rec.cache[t]) { return rec.cache[t]; }
         if (!o) { return out; }
+        live();
         names = rec.names(t);
         n = rec.count(t);
         for (k = 1; k <= n; k++) {
@@ -148,10 +167,11 @@ RFC.call = function (label, fm, inputs, opts) {
     rec.cell = function (t, i, col) {
         var o = rec.tobjs[t];
         if (!o) { return ""; }
+        live();
         try { return norm(o.Value(i, col)); } catch (e) { return ""; }
     };
-    rec.value = function (name) { var v = quiet(function () { return norm(rec.fn.Imports(name).Value); }); return v.ok ? v.v : ""; };
-    rec.field = function (struct, name) { var v = quiet(function () { return norm(rec.fn.Imports(struct).Value(name)); }); return v.ok ? v.v : ""; };
+    rec.value = function (name) { live(); var v = quiet(function () { return norm(rec.fn.Imports(name).Value); }); return v.ok ? v.v : ""; };
+    rec.field = function (struct, name) { live(); var v = quiet(function () { return norm(rec.fn.Imports(struct).Value(name)); }); return v.ok ? v.v : ""; };
     // for the raw data log (/raw): the first `limit` rows with all columns as arrays, and the scalar results as text lines
     rec.sample = function (t, limit) {
         var o = rec.tobjs[t], names = rec.names(t), out = [], n = Math.min(rec.count(t), limit), c, row, k;
@@ -176,6 +196,7 @@ RFC.call = function (label, fm, inputs, opts) {
     };
 
     say(prefix + "   " + rec.result + (rec.exception ? " " + rec.exception : "") + (rec.error ? " " + rec.error : "") + " in " + rec.ms + " ms" + (callCounts(rec) !== "" ? ", rows: " + callCounts(rec) : ""));
+    if (RFC.onCall) { RFC.onCall(rec); }
     return rec;
 };
 

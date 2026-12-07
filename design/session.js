@@ -144,8 +144,14 @@ function addToAllowlist(fm) {
     f.Close();
 }
 
+// Add returns the same call object for the same function module, with the tables of the previous call: always start from a new one.
+function newFunction(name) {
+    quiet(function () { funcs.Remove(name); return true; });
+    return funcs.Add(name);
+}
+
 // ---------- logon ----------
-var SYS = { sid: "?", host: "?", client: "?", user: "?" };
+var SYS ={ sid: "?", host: "?", client: "?", user: "?" };
 var logonCtrl, conn, funcs;
 
 function logonNow() {
@@ -155,7 +161,7 @@ function logonNow() {
     if (!conn.Logon(0, false)) { WScript.Echo("Logon cancelled or failed"); WScript.Quit(1); }
     funcs = new ActiveXObject("SAP.Functions");
     funcs.Connection = conn;
-    var fn = funcs.Add("RFC_SYSTEM_INFO");
+    var fn = newFunction("RFC_SYSTEM_INFO");
     if (fn.Call()) {
         var si = fn.Imports("RFCSI_EXPORT");
         SYS.sid = show(si.Value("RFCSYSID"));
@@ -208,7 +214,7 @@ function cmdStatus() {
 function cmdSearch(req) {
     var pattern = req.args[0], fn, cr, tr, i, lines = [], max = optNum(req, "max", 100);
     if (!pattern) { return { status: "ERROR", lines: ["usage: search <pattern>   e.g. search *ST22*"] }; }
-    fn = funcs.Add("RFC_FUNCTION_SEARCH");
+    fn = newFunction("RFC_FUNCTION_SEARCH");
     fn.Exports("FUNCNAME").Value = pattern;
     cr = quiet(function () { return fn.Call(); });
     if (!cr.ok) { return { status: "ERROR", lines: [cr.err] }; }
@@ -222,7 +228,7 @@ function cmdSearch(req) {
 function cmdDescribe(req) {
     var name = (req.args[0] || "").toUpperCase(), fn, cr, rows, i, p, remote, target, kinds, k, list, j, it, names, line, hint, lines = [];
     if (!name) { return { status: "ERROR", lines: ["usage: describe <FM>"] }; }
-    fn = funcs.Add("RFC_GET_FUNCTION_INTERFACE");
+    fn = newFunction("RFC_GET_FUNCTION_INTERFACE");
     fn.Exports("FUNCNAME").Value = name;
     cr = quiet(function () { return fn.Call(); });
     if (!cr.ok) { return { status: "ERROR", lines: [cr.err] }; }
@@ -239,7 +245,7 @@ function cmdDescribe(req) {
         lines.push("  " + p.PARAMCLASS + "  " + p.PARAMETER + "  type=" + p.TABNAME + (p.FIELDNAME !== "" && p.FIELDNAME !== "(null)" ? "-" + p.FIELDNAME : "") + "  exid=" + p.EXID + "  len=" + p.INTLENGTH + (p.OPTIONAL === "X" ? "  optional" : "") + (p.DEFAULT !== "" ? "  default=" + p.DEFAULT : "") + (p.PARAMTEXT !== "" ? "  | " + p.PARAMTEXT : "") + hint);
     }
     if (remote === "R") {
-        target = funcs.Add(name);
+        target = newFunction(name);
         kinds = ["Exports", "Imports", "Tables"];
         for (k = 0; k < kinds.length; k++) {
             list = items(target[kinds[k]]);
@@ -327,7 +333,7 @@ function cmdCall(req) {
         if (!approve(name, cls || "unknown", req)) { trace("call", name, "DENIED", 0, ""); return { status: "DENIED", lines: [name + ": not approved (not on the allowlist, or the popup was declined or timed out)"] }; }
         if (!cls) { addToAllowlist(name); }
     }
-    fn = funcs.Add(name);
+    fn = newFunction(name);
     for (key in req.ins) {
         if (!req.ins.hasOwnProperty(key)) { continue; }
         val = req.ins[key];

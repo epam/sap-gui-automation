@@ -12,9 +12,10 @@ The logic must be visible from the code itself: where a function module is execu
 8. **Failures.** A failed call ends the task with `ERROR` and the reason. A named SAP exception that is a legitimate answer is handled explicitly and explained in a comment. Do not catch errors to hide them: the engine turns a swallowed error into `ERROR` anyway.
 9. **No hidden work.** SAP is reached only through `engine.call`; output leaves only through `engine.emit`, `engine.result`, `engine.note`; values come from `params`. Never create a COM object, open a file or use the engine's globals (`RFC`, `fso`, `shell`) in a task. A value a person may want to change is a parameter in `task.js`, not a constant in the code.
 10. **Names.** SAP names (tables, fields, function modules) in capitals exactly as SAP spells them; own variables in lower case; one task per folder; the folder name equals `TASK.ID`.
-11. **Long reads.** When only some columns are read (performance: reading every cell of a large table takes minutes), a comment says why, and `cell` is used instead of `rows`.
-12. **Size.** Past about 100 lines, move parts into small helper functions above `run`.
-13. **English only, ES3 JScript, ASCII.** No `let`, `const`, arrow functions, `JSON`, `Array.indexOf`, `String.trim`, trailing commas. Do not put system names, hosts, users or findings of the sandbox in the code or its comments.
+11. **Read an answer before the next call of the same function module.** Each call gets a fresh call object and the previous one is gone; reading it later fails with `ERROR`. In a loop over servers, queues or objects, process the answer inside the loop body (see the SM21 task).
+12. **Long reads.** When only some columns are read (performance: reading every cell of a large table takes minutes), a comment says why, and `cell` is used instead of `rows`.
+13. **Size.** Past about 100 lines, move parts into small helper functions above `run`.
+14. **English only, ES3 JScript, ASCII.** No `let`, `const`, arrow functions, `JSON`, `Array.indexOf`, `String.trim`, trailing commas. Do not put system names, hosts, users or findings of the sandbox in the code or its comments.
 
 ## Shape of a step with a call
 
