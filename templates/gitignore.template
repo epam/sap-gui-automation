@@ -1,0 +1,11 @@
+# Results of runs contain system data: never share.
+out/
+# The design session writes the trace and the catalogue of a real system, and its allowlist records what was approved there.
+design/trace/
+design/catalogue/
+design/exchange/
+design/allowlist.txt
+design/dev_rfc.log
+# Real system parameters (hosts, users, offsets of a real system); share only a TEMPLATE folder with CHANGE_ME values.
+system_parameters/*
+!system_parameters/TEMPLATE/
