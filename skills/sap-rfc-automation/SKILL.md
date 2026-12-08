@@ -35,7 +35,7 @@ This skill is generic. Everything specific to a customer, system or procedure (t
 ## Contracts
 
 - **Runs without AI.** Everything generated is plain JScript run by `cscript`. AI is only needed to build or change it.
-- **The engine executes every function module call.** `run.js` calls `engine.call(...)`; the engine talks to SAP, normalizes values (COM dates and times become text), reads inputs back, times the call and records it in `trace.log` and `run.json`, whatever the task does with the answer. (A convention, not enforced: the code could bypass it; the guidelines forbid it.)
+- **The engine executes every function module call.** `run.js` calls `engine.call(...)`; the engine talks to SAP, normalizes values (COM dates and times become text), reads inputs back, times the call and records it in `trace.log` and `run.json`, whatever the task does with the answer. Since engine 0.4 the engine also **refuses** a call to a function module that the task did not declare in `FUNCTION_MODULES`, or declared `write` (tasks that change data are not supported yet): the task ends with `ERROR` and the reason, even when the code catches the error. Declare every function module you call, with `ACCESS: "read"`.
 - **The engine verifies what it sees:** rows handed over against rows returned, a COM error swallowed by a task that reports OK, a task that reports nothing. Any inconsistency makes that task `ERROR`; tasks are independent, one failing task never blocks the others.
 - **Result of a task:** a status `OK`, `FINDINGS`, `NOT CHECKED` or `ERROR` and one sentence of what was found. A finding is something for a person to look at, not a defect of the check. Exit code of a run: 0 nothing found, 1 findings or errors, 2 bad arguments, no logon or a language other than EN.
 - **Evidence of a run** (`out\run_<time>\`): `report.html` (when `content\report.js` exists), `run.json`, `trace.log`, `console.log`, `datasets\*.tsv`, and with `/raw` the raw answers of every call in `raw\`.
@@ -69,7 +69,7 @@ Test to say to the user: "Would a person who runs this on a second system have t
 
 | Location | Contents | Rules |
 |---|---|---|
-| **Engine** `engine\` | `runner.js`, `lib\util.js`, `lib\rfc.js` | Same on every system. Copy it from this skill unchanged; never edit it in a project. The console and the log show the engine version. |
+| **Engine** `engine\` | `runner.js`, `lib\util.js`, `lib\rfc.js`, `lib\tool.js` (tool mode, loaded only with `/tool`) | Same on every system. Copy it from this skill unchanged; never edit it in a project. The console and the log show the engine version. |
 | **Content** `content\` | `scenario.js`, `report.js`, one folder per task (`task.js`, `run.js`) | Identical on every system, no system-specific values. |
 | **System parameters** `system_parameters\<SID>\` | the values that differ, mirroring `content\` | The only thing edited for another system. A project with none has no such folder. Name the folder after the system id; the engine picks it for the system you log on to. |
 
@@ -82,6 +82,8 @@ cscript //nologo engine\runner.js [/system:<dir>] [/validate] [/yes] [/noopen] [
 run.cmd [same arguments]          opens a console window with live progress; waits for a key unless /noopen
 ```
 `/validate` reads content and parameters, prints them with their origin and touches nothing in SAP (no logon, no popup); `/yes` skips the confirmation popup after logon; `/noopen` skips the closing popup and the pause; `/raw` writes the raw answer of every call (inputs, scalar results, the first 1000 rows of every table) to `raw\`; `task ...` runs only those tasks (no scenario); `KEY=VALUE` or `task.KEY=VALUE` overrides a parameter for one run. Under `wscript` (double-click) the runner reopens itself in a console window. Details of the design session commands: `reference/design-session.md`.
+
+**Tool mode** (`runner.js /tool [/validate] /in:<file>`): lets an AI assistant or another program run a project as a tool - values from an input file checked against a `TOOL` block in `scenario.js`, no pop-ups, `result.json`, a ledger line, a list of allowed systems. The engine part exists; the contract is `reference/tool-mode.md`. Turning a verified project into a tool (writing the `TOOL` block, publishing, the adapter text for the assistant) is a later stage and not yet part of this coaching flow.
 
 ## Coaching flow
 
@@ -111,11 +113,12 @@ Goes in: `engine\`, `content\`, `run.cmd`, a `system_parameters\TEMPLATE` (only 
 
 | Path | Use |
 |---|---|
-| `engine\` | `runner.js`, `lib\util.js`, `lib\rfc.js`: copy to a project unchanged |
+| `engine\` | `runner.js`, `lib\util.js`, `lib\rfc.js`, `lib\tool.js`: copy to a project unchanged |
 | `design\` | `session.js`, `ask.js`, `start_session.cmd`: the design-time session for a sandbox; `allowlist` is created on first start |
 | `templates\` | `task.template.js`, `run.template.js`, `scenario.template.js`, `params.template.js` (system parameters), `run.cmd`, `gitignore.template` |
 | `reference\task-contract.md` | descriptor fields, `run(engine, params)`, the answer object, `emit`, statuses, parameters, the run record |
 | `reference\code-guidelines.md` | how to write `run.js` and `task.js` so the logic is visible |
+| `reference\tool-mode.md` | tool mode for an AI caller: commands, input file, the `TOOL` block, validation order, `result.json`, ledger, exit codes |
 | `reference\design-session.md` | starting and using the design session, discovery recipe, allowlist and popups |
 | `reference\sap-functions-facts.md` | what the SAP COM control can and cannot do, and the pitfalls found |
 | `examples\content\` | a working scenario, report and four tasks (short dumps, system log, qRFC queues); function module names are discovery results of one system: describe them again on yours |

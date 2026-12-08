@@ -16,4 +16,21 @@ var SCENARIO = {
     PARAMS: {
         // "{{task_id_1}}.{{NAME}}": 12
     }
+
+    // Tool mode (reference\tool-mode.md): only when the project is published as a tool for an AI caller. Normally written by the tool builder, not by hand.
+    // ,
+    // TOOL: {
+    //     CONTRACT: 1,
+    //     NAME: "{{tool_name}}",
+    //     MODE: "read",
+    //     SYSTEMS: ["{{SID}}"],
+    //     LOGON: "per_call",
+    //     PUBLISH_ID: "{{publish id}}",
+    //     EXPOSE: [
+    //         { NAME: "{{task_id_1}}.{{NUMBER_PARAM}}", MIN: 1, MAX: 7 },
+    //         { NAME: "{{task_id_1}}.{{TEXT_PARAM}}", PATTERN: "^[A-Za-z0-9 _-]{1,20}$" }
+    //     ],
+    //     FOR_AI: "{{what the tool answers and when to use it}}",
+    //     EXPECTED_SECONDS: 60
+    // }
 };

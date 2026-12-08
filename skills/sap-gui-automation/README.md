@@ -52,6 +52,8 @@ It provides:
 - **Report.** An optional HTML report built from the log.
 - **Safe dry run.** `/validate` checks the whole project without touching SAP; `/strict` also rejects values still marked `CHANGE_ME`.
 - **A result code** (0 = ok, 1 = a step or check failed, 2 = could not start), so another tool can start it.
+- **One session only.** Before anything runs in SAP the engine requires exactly one open SAP GUI session (none, SAP GUI not running, or several: it stops, with a pop-up in double-click mode). The scripts drive the first session of the first connection, so with several open it would be left to chance which system is meant.
+- **Tool mode** (`/tool /in:<file>`, engine 2.13). Lets an AI assistant or another program run the scenario as a tool: the values come from an input file and are checked against a `TOOL` block in `scenario.js` before SAP is touched, there are no pop-ups and no screenshots by default, and a short `result.json` (status and sentence per step, screen dumps as files) and a ledger line are written. See `reference\tool-mode.md`. Building a tool from a verified project is a later stage.
 
 ### Screenshots and screen dumps
 

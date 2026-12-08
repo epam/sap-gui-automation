@@ -45,4 +45,21 @@ var SCENARIO = {
         //                    input: { KEY: "<earlier step>.<NAME>" } (a list the earlier step exported with exportValues("<NAME>", [..]); the step's
         //                      config.js declares KEY: [] and its run.js loops over CONFIG.KEY and/or its check.js uses {KEY}; see reference\scenarios-and-checks.md, "Values between steps").
     ]
+
+    // Tool mode (reference\tool-mode.md): only when the project is published as a tool for an AI caller. Normally written by the tool builder, not by hand.
+    // ,
+    // TOOL: {
+    //     CONTRACT: 1,
+    //     NAME: "{{tool_name}}",
+    //     MODE: "read",
+    //     SYSTEMS: ["{{SID}}"],
+    //     LOGON: "open_session",
+    //     PUBLISH_ID: "{{publish id}}",
+    //     SCREENSHOTS: false,
+    //     EXPOSE: [
+    //         { NAME: "{{DATE_FROM}}", PATTERN: "^@today(-[0-9]{1,2})?$" }
+    //     ],
+    //     FOR_AI: "{{what the tool answers and when to use it}}",
+    //     EXPECTED_SECONDS: 300
+    // }
 };

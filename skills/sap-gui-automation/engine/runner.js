@@ -24,6 +24,9 @@
 //   name ...        steps whose run.js to run alone (no pre-/post-checks). Without a name: the scenario <content>\scenario.js; if there is none,
 //                   every step folder.
 //   KEY=VALUE       overrides a parameter for this run (highest priority).
+//   /tool /in:<file>  tool mode for an AI caller (reference\tool-mode.md): no pop-ups, the values come from the input file (KEY=VALUE lines) and are
+//                   checked against the TOOL block of scenario.js before anything is touched; result.json and a ledger line are written. With /validate
+//                   only the input and the parameters are checked.
 //
 // Footprint: the runner reads and writes NO environment variables and does not depend on the current folder (its defaults are relative to
 // the place of runner.js itself). Everything it hands to run.js
@@ -54,7 +57,7 @@
 //
 // No pop-ups, console output only under cscript - except when runner.js is started without any argument by double-click (wscript):
 // then it shows one question before it touches SAP, one summary afterwards, and a message when it cannot start.
-var ENGINE_VERSION = "2.12";
+var ENGINE_VERSION = "2.13";
 
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var shell = new ActiveXObject("WScript.Shell");
@@ -113,11 +116,11 @@ function writeAscii(path, text) {
 
 // ---------- command line and folders ----------
 
-var KNOWN_OPTIONS = { content: 1, system: 1, out: 1, validate: 1, strict: 1 };
+var KNOWN_OPTIONS = { content: 1, system: 1, out: 1, validate: 1, strict: 1, tool: 1, "in": 1 };
 
 // KEY=VALUE, plain step names, /options.
 function parseArguments() {
-    var result = { scenario: "", names: [], cli: {}, cliText: [], validate: false, strict: false, badOptions: [], oldScenarioArg: false };
+    var result = { scenario: "", names: [], cli: {}, cliText: [], validate: false, strict: false, tool: false, inFile: "", badOptions: [], oldScenarioArg: false };
     var unnamed = WScript.Arguments.Unnamed;
     var named = WScript.Arguments.Named;
     var i, arg, m, e;
@@ -138,6 +141,14 @@ function parseArguments() {
     }
     result.validate = named.Exists("validate");
     result.strict = named.Exists("strict");
+    result.tool = named.Exists("tool");
+    result.inFile = named.Exists("in") ? fso.GetAbsolutePathName(String(named.Item("in"))) : "";
+    if (named.Exists("in") && !result.tool) { result.badOptions.push("/in (needs /tool)"); }
+    if (result.tool) {   // strict: the only way to give values is the input file, the folders are the project's own
+        if (named.Exists("content") || named.Exists("out") || named.Exists("system") || named.Exists("strict")) { result.badOptions.push("/content /out /system /strict (not accepted in tool mode)"); }
+        if (result.names.length > 0) { result.badOptions.push("step names (the tool is the scenario)"); }
+        if (result.cliText.length > 0) { result.badOptions.push("KEY=VALUE arguments (put the values into the input file)"); }
+    }
     return result;
 }
 
@@ -164,6 +175,35 @@ function systemInfo() {
         info.user = String(s.User);
     } catch (e) { }
     return info;
+}
+
+// Every open SAP GUI session: { list: [{ conn, ses, sid, client, user }], error }. error is set when SAP GUI is not running or cannot be read.
+function sapSessions() {
+    var r = { list: [], error: "" }, app, c, s, con, info;
+    try { app = GetObject("SAPGUI").GetScriptingEngine; } catch (e) { r.error = "SAP GUI is not running, or scripting is not enabled"; return r; }
+    try {
+        for (c = 0; c < app.Children.Count; c++) {
+            con = app.Children(c);
+            for (s = 0; s < con.Children.Count; s++) {
+                info = con.Children(s).Info;
+                r.list.push({ conn: c, ses: s, sid: String(info.SystemName), client: String(info.Client), user: String(info.User) });
+            }
+        }
+    } catch (e2) { r.error = "the open SAP GUI sessions cannot be read: " + e2.message; }
+    return r;
+}
+
+// The safety check before anything is run in SAP: exactly one session must be open, so it is clear which system is driven. The scripts always work in the first
+// session of the first connection; with several open they could run on a system the person did not mean. Returns "" when it is fine, otherwise the reason.
+function sapGuiProblem() {
+    var r = sapSessions(), i, names = [];
+    if (r.error !== "") { return "No SAP GUI session found (" + r.error + "). Log on to the system in SAP GUI first, then start this again."; }
+    if (r.list.length === 0) { return "No SAP GUI session found. Log on to the system in SAP GUI first, then start this again."; }
+    if (r.list.length > 1) {
+        for (i = 0; i < r.list.length; i++) { names.push(r.list[i].sid + "/" + r.list[i].client + " " + r.list[i].user + " (connection " + r.list[i].conn + ", session " + r.list[i].ses + ")"); }
+        return r.list.length + " SAP GUI sessions are open: " + names.join("; ") + ". The scripts drive the first session of the first connection, so exactly one session must be open to be sure which system is used. Close the others and start this again.";
+    }
+    return "";
 }
 
 // System parameters folder when no /system is given: see the header. Returns { dir, problem, note, warning }.
@@ -216,7 +256,7 @@ if (ARGS.names.length === 0 && fso.FileExists(SCENARIO_FILE)) { ARGS.scenario = 
 // Usage errors are reported before anything is created (no log file exists yet).
 (function () {
     var problems = [];
-    if (ARGS.badOptions.length > 0) { problems.push("unknown option(s): " + ARGS.badOptions.join(", ") + " (known: /content /out /system /validate /strict)"); }
+    if (ARGS.badOptions.length > 0) { problems.push("unknown or not allowed option(s): " + ARGS.badOptions.join(", ") + " (known: /content /out /system /validate /strict /tool /in)"); }
     if (ARGS.oldScenarioArg) { problems.push("scenario:<name> is no longer used: a project has one scenario, content\\scenario.js; run it without a name, or give step names to run steps alone"); }
     if (CONTENT_DIR === "") { problems.push("/content:<dir> needs a folder"); }
     else if (!fso.FolderExists(CONTENT_DIR)) { problems.push("content folder does not exist: " + CONTENT_DIR + " (runner.js looks for content\\ next to engine\\; otherwise pass /content:<dir>)"); }
@@ -244,8 +284,9 @@ if (ARGS.names.length === 0 && fso.FileExists(SCENARIO_FILE)) { ARGS.scenario = 
 // Double-click: ask before anything is created or touched in SAP, and show which system and values are meant.
 if (INTERACTIVE) {
     var who = systemInfo();
-    if (who.sid === "") {
-        shell.Popup("No SAP GUI session found. Log on to the system first, then start this again.", 0, TITLE, 16);
+    var guiProblem = sapGuiProblem();
+    if (guiProblem !== "") {
+        shell.Popup(guiProblem, 0, TITLE, 16);
         WScript.Quit(2);
     }
     var question = "Run " + (ARGS.scenario !== "" ? "the scenario (" + ARGS.scenario + ")" : "all steps") + " now?\n\nSAP system: " + who.sid + ", client " + who.client + ", user " + who.user +
@@ -258,7 +299,14 @@ if (INTERACTIVE) {
 // ---------- run folder and log ----------
 
 var RUN_ID = "run" + fileStamp(new Date());
+(function () {   // two runs started in the same second must not share a folder (a rejected tool call next to a running one)
+    var n = 2, base = RUN_ID;
+    while (fso.FolderExists(OUT_ROOT + "\\output\\" + RUN_ID) || fso.FileExists(OUT_ROOT + "\\log\\" + RUN_ID + ".log")) { RUN_ID = base + "_" + n; n++; }
+})();
 var OUT_DIR = OUT_ROOT + "\\output\\" + RUN_ID;
+var TOOL_NO_SHOTS = false;   // tool mode: no screenshots (see markNoShots)
+var STEP_RESULTS = [];       // what runStep returned, in order (the tool result is built from it)
+var SCENARIO_ERRORS = [];    // why the scenario was not ready, when it was not
 var LOG_FILE = OUT_ROOT + "\\log\\" + RUN_ID + ".log";
 
 ensureFolder(OUT_DIR);
@@ -375,7 +423,7 @@ function buildLayers(name, sc, stepParams, inputLayers) {
         if (values) { layers.push({ source: "system scenario.js", values: values }); }
     }
     if (inputLayers) { for (i = 0; i < inputLayers.length; i++) { layers.push(inputLayers[i]); } }
-    layers.push({ source: "command line", values: ARGS.cli });
+    layers.push({ source: ARGS.tool ? "tool call" : "command line", values: ARGS.cli });
     return layers;
 }
 
@@ -618,6 +666,13 @@ function showResult(ok) {
     if (shell.Popup(text, 0, TITLE, 4 + (ok ? 64 : 48)) === 6) { shell.Run('"' + (hasReport ? report : OUT_DIR) + '"'); }
 }
 
+// Tool mode without screenshots: a flag file in the capture folder; lib\screen_capture.js (also used by run.js in its own process) then saves no screenshot there.
+function markNoShots(dir) {
+    if (!TOOL_NO_SHOTS) { return; }
+    ensureFolder(dir);
+    writeAscii(dir + "\\no_screenshots.flag", "tool mode: no screenshots\r\n");
+}
+
 // Screenshot + dump of the screen the script ended on.
 // Returns { ok: both saved, text: dump text ("" if none), dumpFile }.
 function saveFinalCapture(label, name, config, outDir) {
@@ -637,11 +692,12 @@ function saveFinalCapture(label, name, config, outDir) {
 
     ensureFolder(outDir + "\\screens");
     ensureFolder(outDir + "\\screen_dumps");
+    markNoShots(outDir);
 
     try {
         var shot = SC.screenshot(session, screenshotFile);
         if (shot.warn !== "") { log(label + "WARN: " + shot.warn); }
-        log(label + "final screenshot saved: " + shot.file);
+        log(label + (shot.file === "" ? "final screenshot skipped (tool mode: screenshots are off)" : "final screenshot saved: " + shot.file));
     } catch (e1) {
         log(label + "ERROR: final screenshot failed: " + e1.message);
         result.ok = false;
@@ -923,8 +979,12 @@ function evaluateAndLog(tag, item, dumpText, lookup, evidence) {
     }
     log(tag + "      evidence: " + evidence);
     var values = [];
-    for (i = 0; i < ev.results.length; i++) { if (ev.results[i].value) { values.push(ev.results[i].value); } }
-    return { pass: ev.pass, values: values };
+    var fails = [];
+    for (i = 0; i < ev.results.length; i++) {
+        if (ev.results[i].value) { values.push(ev.results[i].value); }
+        if (!ev.results[i].ok) { fails.push(ev.results[i].desc + ": " + ev.results[i].detail); }
+    }
+    return { pass: ev.pass, values: values, fails: fails };
 }
 
 // Runs one pre-check or post-check. A post-check judges the screen the step ended on; a pre-check the screen the previous step left
@@ -938,6 +998,7 @@ function runCheckItem(kind, n, item, sc, stepCtx) {
     var evidence = "";
     var pass = false;
     var values = [];
+    var fails = [];
     var failAction = item.onFail || (kind === "pre" ? "continue" : "stop");
 
     if (kind === "post") {
@@ -951,16 +1012,18 @@ function runCheckItem(kind, n, item, sc, stepCtx) {
 
     if (dumpText === "") {
         log(tag + "FAIL (no screen dump available)");
+        fails.push("no screen dump available");
     } else {
         var ev = evaluateAndLog(tag, item, dumpText, lookup, evidence);
         pass = ev.pass;
         values = ev.values;
+        fails = ev.fails;
         log(tag + (pass ? "PASS" : "FAIL") + (values.length ? " (" + values.join(", ") + ")" : ""));
     }
 
     var action = pass ? (item.onPass || "continue") : failAction;
     if (action !== "continue") { log(tag + "action: " + action); }
-    return { pass: pass, action: action, label: label, values: values };
+    return { pass: pass, action: action, label: label, values: values, fails: fails };
 }
 
 // Runs one step of the scenario. Returns { ok, stop, row } (row = summary text).
@@ -975,17 +1038,21 @@ function runStep(sc, step, index) {
     var skip = false;
     var prep;
     var i, res, list;
+    var status = "OK";      // for the tool result: OK, FINDINGS, ERROR or EVIDENCE (no check)
+    var text = "";
+    var postFail = [];
+    var postPass = [];
 
     try {
         var inputs = inputLayersOf(sc, index, true);
         if (inputs.errors.length > 0) {
             for (i = 0; i < inputs.errors.length; i++) { log(tag + "ERROR: " + inputs.errors[i]); }
-            return { ok: false, stop: true, row: "step " + no + " " + step.script + " | input: ERROR" };
+            return { ok: false, stop: true, row: "step " + no + " " + step.script + " | input: ERROR", no: no, script: step.script, status: "ERROR", text: "input: " + inputs.errors.join("; ") };
         }
         prep = prepareConfig(step.script, scriptDir, buildLayers(step.script, sc, step.params, inputs.layers));
     } catch (e) {
         log(tag + "ERROR: parameters: " + e.message);
-        return { ok: false, stop: true, row: "step " + no + " " + step.script + " | parameters: ERROR" };
+        return { ok: false, stop: true, row: "step " + no + " " + step.script + " | parameters: ERROR", no: no, script: step.script, status: "ERROR", text: "parameters: " + e.message };
     }
     var ctx = { no: no, script: step.script, params: step.params, prep: prep, finalText: "", finalFile: "" };
 
@@ -994,16 +1061,23 @@ function runStep(sc, step, index) {
         res = runCheckItem("pre", i + 1, list[i], sc, ctx);
         preText.push((res.pass ? "PASS" : "FAIL") + (res.action !== "continue" ? "->" + res.action : ""));
         if (res.action === "skip") { skip = true; }
-        if (res.action === "stop") { stop = true; ok = false; }
+        if (res.action === "stop") {
+            stop = true;
+            ok = false;
+            status = "FINDINGS";
+            text = "a pre-check failed, the step was not run: " + res.label + (res.fails.length > 0 ? " (" + res.fails.join("; ") + ")" : "");
+        }
     }
 
     var runText = "not run";
     if (skip) {
         runText = "SKIPPED";
+        text = "skipped by a pre-check: nothing to do";
         log(tag + "step skipped by a pre-check (script and post-checks not run)");
     } else if (!stop) {
         ensureFolder(scriptDir + "\\screens");
         ensureFolder(scriptDir + "\\screen_dumps");
+        markNoShots(scriptDir);
         var scriptOk = executeScript(tag, SCRIPTS_DIR + "\\" + step.script + "\\run.js", scriptDir, prep.file);
         logExports(tag, scriptDir);
         var steps = countStepCaptures(scriptDir + "\\screen_dumps");
@@ -1015,6 +1089,8 @@ function runStep(sc, step, index) {
         if (!scriptOk) {
             runText = "FAILED";
             ok = false;
+            status = "ERROR";
+            text = "the script failed (see run_js_output.txt in the step folder and the log)";
             if (step.onError !== "continue") { stop = true; }
             log(tag + "script failed; post-checks not run" + (stop ? "; scenario stops" : ""));
         } else {
@@ -1023,16 +1099,24 @@ function runStep(sc, step, index) {
             for (i = 0; i < list.length && !stop; i++) {
                 res = runCheckItem("post", i + 1, list[i], sc, ctx);
                 postText.push("\"" + res.label + "\" " + (res.pass ? "PASS" : "FAIL") + (res.values.length ? " (" + res.values.join(", ") + ")" : ""));
-                if (!res.pass) { ok = false; }
+                if (!res.pass) { ok = false; postFail.push(res.label + ": " + (res.fails.length > 0 ? res.fails.join("; ") : "failed")); }
+                else { postPass.push(res.label + (res.values.length ? " (" + res.values.join(", ") + ")" : "")); }
                 if (res.action === "stop") { stop = true; ok = false; }
             }
+            if (postFail.length > 0) { status = "FINDINGS"; text = "check failed - " + postFail.join(" | "); }
+            else if (postPass.length > 0) { text = "check passed - " + postPass.join(" | "); }
+            else { status = "EVIDENCE"; text = "no check: the screen dump is the evidence"; }
         }
     }
 
     return {
         ok: ok,
         stop: stop,
-        row: "step " + no + " " + step.script + " | pre: " + (preText.length ? preText.join(" ") : "-") + " | run: " + runText + " | post: " + (postText.length ? postText.join(" ") : "-")
+        row: "step " + no + " " + step.script + " | pre: " + (preText.length ? preText.join(" ") : "-") + " | run: " + runText + " | post: " + (postText.length ? postText.join(" ") : "-"),
+        no: no,
+        script: step.script,
+        status: status,
+        text: text
     };
 }
 
@@ -1068,6 +1152,7 @@ function runScenario() {
     if (errors.length > 0) {
         log(label + "ERROR: scenario is not ready, nothing was executed:");
         for (i = 0; i < errors.length; i++) { log(label + "  - " + errors[i]); }
+        SCENARIO_ERRORS = errors;
         return false;
     }
     if (ARGS.validate) {
@@ -1083,6 +1168,7 @@ function runScenario() {
     var s, r;
     for (s = 0; s < sc.STEPS.length; s++) {
         r = runStep(sc, sc.STEPS[s], s);
+        STEP_RESULTS.push(r);
         summary.push(r.row);
         if (!r.ok) { allOk = false; PROBLEM_STEPS++; }
         if (r.stop) {
@@ -1099,6 +1185,142 @@ function runScenario() {
     return allOk;
 }
 
+// ---------- tool mode: contract 1 (lib\tool.js, reference\tool-mode.md) ----------
+// The caller's values come from the input file, are checked against TOOL.EXPOSE before anything is touched, and become the top parameter layer ("tool call").
+
+var TOOL_BLOCK = null, TOOL_IN = null, TOOL_ENV = null, TOOL_PROBLEMS = [], TOOL_WARNINGS = [], TOOL_STEP_NAMES = [];
+var TOOL_SYSTEM = { sid: "", client: "", user: "", host: "" };
+
+function addAll(to, from) {
+    var i;
+    for (i = 0; i < from.length; i++) { to.push(from[i]); }
+}
+
+// A key that the system parameters set belongs to the system: the caller may not set it.
+function toolSystemKey(step, key) {
+    var files = ["global.js", step + "\\config.js", "scenario.js"], i, v;
+    for (i = 0; i < files.length; i++) {
+        try { v = envParams(files[i]); } catch (e) { v = null; }
+        if (v && CK.has(v, key)) { return true; }
+    }
+    return false;
+}
+
+// What the engine knows about a key of the caller: a parameter of the config.js of the steps of the scenario.
+function toolParamInfo(key) {
+    var r = { found: false, ambiguous: false, type: "", systemSpecific: false }, i, base, sample, type;
+    for (i = 0; i < TOOL_STEP_NAMES.length; i++) {
+        try { base = loadConfig(CONTENT_DIR + "\\" + TOOL_STEP_NAMES[i] + "\\config.js"); } catch (e) { continue; }
+        if (!CK.has(base, key)) { continue; }
+        sample = base[key];
+        type = CK.isArray(sample) ? "list" : (typeof sample === "number" ? "number" : "text");
+        if (r.found && r.type !== type) { r.ambiguous = true; }
+        r.found = true;
+        r.type = type;
+        if (String(sample) === "CHANGE_ME" || toolSystemKey(TOOL_STEP_NAMES[i], key)) { r.systemSpecific = true; }
+    }
+    return r;
+}
+
+function toolReject(status, problems) {
+    log("[tool] " + status + ": " + problems.join("; "));
+    WScript.Quit(TM.finish(status, { summary: status === "REJECTED" ? "rejected: " + problems[0] : problems[0], problems: problems, system: TOOL_SYSTEM }));
+}
+
+// Validation of the call, the lock and the system check. Quits with the result when the call is not accepted.
+function toolStart() {
+    var sc = null, i, list, who, lock, shown = [], k, guiProblem;
+    if (fso.FileExists(SCENARIO_FILE)) {
+        try { sc = loadScenario(SCENARIO_FILE); } catch (e) { TOOL_PROBLEMS.push("content\\scenario.js: " + e.message); }
+    } else {
+        TOOL_PROBLEMS.push("tool mode needs content\\scenario.js with a TOOL block");
+    }
+    if (sc && typeof sc === "object") {
+        TOOL_BLOCK = sc.TOOL ? sc.TOOL : null;
+        if (CK.isArray(sc.STEPS)) {
+            for (i = 0; i < sc.STEPS.length; i++) { TOOL_STEP_NAMES.push(typeof sc.STEPS[i] === "string" ? sc.STEPS[i] : (sc.STEPS[i] && typeof sc.STEPS[i].step === "string" ? sc.STEPS[i].step : "")); }
+        }
+    }
+    TOOL_ENV = { kind: "gui", locked: ["CONNECTION_INDEX", "SESSION_INDEX", "TRANSACTION"], paramInfo: toolParamInfo };
+    TOOL_IN = TM.readInput(ARGS.inFile);
+    addAll(TOOL_PROBLEMS, TOOL_IN.problems);
+    list = TM.checkBlock(TOOL_BLOCK, TOOL_ENV);
+    addAll(TOOL_PROBLEMS, list);
+    if (list.length === 0) { addAll(TOOL_PROBLEMS, TM.checkValues(TOOL_BLOCK, TOOL_IN.values, TOOL_ENV)); }
+    if (TOOL_PROBLEMS.length === 0) { ARGS.cli = TOOL_IN.values; }
+
+    if (ARGS.validate) {   // a dry check: no result, no ledger line, no lock, no SAP
+        if (TOOL_PROBLEMS.length > 0) { log("[tool] REJECTED: " + TOOL_PROBLEMS.join("; ")); WScript.Quit(2); }
+        log("[tool] " + TOOL_BLOCK.NAME + ", call " + TOOL_IN.callId + ": the TOOL block and the input file are valid (the values marked [tool call] below come from the caller)");
+        return;
+    }
+    TM.begin({ kind: "gui", engine: "gui " + ENGINE_VERSION, outDir: OUT_ROOT, runDir: OUT_DIR, block: TOOL_BLOCK, callId: TOOL_IN.callId, inputPath: ARGS.inFile, requested: TOOL_IN.values });
+    if (TOOL_PROBLEMS.length > 0) { toolReject("REJECTED", TOOL_PROBLEMS); }
+    lock = TM.lock(OUT_ROOT);
+    if (!lock.ok) { toolReject("REJECTED", [lock.problem]); }
+    if (lock.warning !== "") { TOOL_WARNINGS.push(lock.warning); }
+    guiProblem = sapGuiProblem();
+    if (guiProblem !== "") { toolReject("NOT RUN", [guiProblem]); }
+    who = systemInfo();
+    TOOL_SYSTEM = { sid: who.sid, client: who.client, user: who.user, host: "" };
+    if (!TM.systemAllowed(TOOL_BLOCK, who.sid, who.client)) {
+        toolReject("NOT RUN", ["system " + who.sid + ", client " + who.client + " is not in TOOL.SYSTEMS (" + TOOL_BLOCK.SYSTEMS.join(", ") + "): nothing was run."]);
+    }
+    TOOL_NO_SHOTS = TOOL_BLOCK.SCREENSHOTS !== true;
+    for (k in TOOL_IN.values) { if (CK.has(TOOL_IN.values, k)) { shown.push(k + "=" + TOOL_IN.values[k]); } }
+    log("[tool] " + TOOL_BLOCK.NAME + ", call " + TOOL_IN.callId + " on " + who.sid + "/" + who.client + " as " + who.user + "; values from the caller: " + (shown.length > 0 ? shown.join(", ") : "none") + "; screenshots " + (TOOL_NO_SHOTS ? "off" : "on"));
+}
+
+// The files of one step folder that matter, with their kind.
+function toolFiles(dir, out) {
+    var e, name, path, kind;
+    if (!fso.FolderExists(dir)) { return; }
+    for (e = new Enumerator(fso.GetFolder(dir).Files); !e.atEnd(); e.moveNext()) {
+        name = e.item().Name;
+        path = e.item().Path;
+        kind = "";
+        if (/\.(png|bmp)$/i.test(name)) { kind = "screenshot"; }
+        else if (/\.txt$/i.test(name) && /\\screen_dumps\\/i.test(path)) { kind = "dump"; }
+        else if (/^export_.*\.txt$/i.test(name)) { kind = "dataset"; }
+        else if (name === "effective_config.js") { kind = "record"; }
+        else if (name === "run_js_output.txt") { kind = "log"; }
+        if (kind !== "") { out.push({ path: path, kind: kind }); }
+    }
+    for (e = new Enumerator(fso.GetFolder(dir).SubFolders); !e.atEnd(); e.moveNext()) { toolFiles(e.item().Path, out); }
+}
+
+// The result of a finished run: one item per step that ran, with its files.
+function toolFinish() {
+    var items = [], st = [], files = [], warnings = [], i, r, list, e, prefix, scDir, text, count = { OK: 0, FINDINGS: 0, ERROR: 0, EVIDENCE: 0 }, problems;
+    if (STEP_RESULTS.length === 0) {
+        problems = SCENARIO_ERRORS.length > 0 ? SCENARIO_ERRORS : ["no step ran"];
+        return TM.finish("NOT RUN", { summary: problems[0], problems: problems, system: TOOL_SYSTEM });
+    }
+    scDir = OUT_DIR + "\\" + ARGS.scenario;
+    for (i = 0; i < STEP_RESULTS.length; i++) {
+        r = STEP_RESULTS[i];
+        prefix = "s" + two(r.no) + "_";
+        list = [];
+        if (fso.FolderExists(scDir)) {
+            for (e = new Enumerator(fso.GetFolder(scDir).SubFolders); !e.atEnd(); e.moveNext()) {
+                if (e.item().Name.substring(0, prefix.length) === prefix) { toolFiles(e.item().Path, list); }
+            }
+        }
+        items.push({ id: r.script, title: "step " + r.no + " " + r.script, status: r.status, text: r.text, files: list });
+        st.push(r.status);
+        count[r.status]++;
+    }
+    if (STEP_RESULTS.length < TOTAL_STEPS) { warnings.push("the scenario stopped: " + (TOTAL_STEPS - STEP_RESULTS.length) + " of " + TOTAL_STEPS + " step(s) were not run"); }
+    addAll(warnings, TOOL_WARNINGS);
+    files.push({ path: LOG_FILE, kind: "log" });
+    if (fso.FileExists(OUT_DIR + "\\report.html")) { files.push({ path: OUT_DIR + "\\report.html", kind: "report" }); }
+    text = count.OK + " OK, " + count.FINDINGS + " with findings, " + count.ERROR + " errors, " + count.EVIDENCE + " evidence only in " + STEP_RESULTS.length + " step(s)";
+    return TM.finish(TM.runStatus(st), { summary: text, system: TOOL_SYSTEM, items: items, files: files, warnings: warnings });
+}
+
+if (ARGS.tool) { eval(readText(ENGINE_DIR + "\\lib\\tool.js")); }
+
+
 // ---------- main ----------
 
 var allOk = true;
@@ -1110,6 +1332,13 @@ log("System parameters: " + (ENV_EXISTS ? ENV_DIR + ENV_CHOICE.note : (ENV_CHOIC
 log("Output folder: " + OUT_DIR);
 if (ENV_CHOICE.warning !== "") { log("WARN: " + ENV_CHOICE.warning); }
 if (ARGS.cliText.length > 0) { log("Command-line parameters: " + ARGS.cliText.join(", ")); }
+if (ARGS.tool) { toolStart(); }
+if (!ARGS.tool && !ARGS.validate && !INTERACTIVE) {   // command line run: the same safety check as the pop-up of the double-click mode (tool mode does it in toolStart)
+    (function () {
+        var guiProblem = sapGuiProblem();
+        if (guiProblem !== "") { log("ERROR: " + guiProblem); WScript.Quit(2); }
+    })();
+}
 
 if (ARGS.scenario !== "") {
     allOk = runScenario();
@@ -1123,5 +1352,6 @@ if (ARGS.scenario !== "") {
 
 log("Run " + RUN_ID + " finished, exit code " + (allOk ? 0 : 1));
 if (REPORT_NAME !== "") { buildReport(REPORT_NAME); }
+if (ARGS.tool && !ARGS.validate) { WScript.Quit(toolFinish()); }
 if (INTERACTIVE) { showResult(allOk); }
 WScript.Quit(allOk ? 0 : 1);

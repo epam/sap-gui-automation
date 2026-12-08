@@ -15,10 +15,10 @@ Typical uses: read-only checks and extractions (short dumps, system log, qRFC qu
 | Folder | Content |
 |---|---|
 | `SKILL.md` | the skill: purpose and limits, rules, contracts, the coaching flow for building tasks |
-| `engine\` | the runner (`runner.js`, `lib\`): logon, parameters, traced calls, verification, run record. Copied unchanged into a project |
+| `engine\` | the runner (`runner.js`, `lib\`): logon, parameters, traced calls, verification, run record, and tool mode for an AI caller (`lib\tool.js`). Copied unchanged into a project |
 | `design\` | a design-time session for a sandbox: log on once, then search, describe and try function modules |
 | `templates\` | task, run, scenario, system parameters, `run.cmd`, `gitignore` |
-| `reference\` | task contract, code guidelines, design session, facts about the SAP COM control |
+| `reference\` | task contract, code guidelines, design session, facts about the SAP COM control, tool mode |
 | `examples\` | a working scenario, report and four example tasks (short dumps, system log, qRFC queues) |
 
 ## Quick start
@@ -29,6 +29,10 @@ Typical uses: read-only checks and extractions (short dumps, system log, qRFC qu
    - `run.cmd` runs everything in a console window with live progress (`/raw` also saves the raw answers of every call).
 
 Results go to `out\run_<time>\`: `report.html`, `run.json`, `trace.log`, `console.log`, `datasets\*.tsv`.
+
+A task may call only the function modules it declares in `FUNCTION_MODULES` with `ACCESS: "read"`; the engine refuses any other call.
+
+**Tool mode** (`runner.js /tool /in:<file>`, engine 0.4) lets an AI assistant or another program run a project as a tool: the values come from an input file and are checked against a `TOOL` block in `scenario.js` before anything is touched, there are no pop-ups, and a short `result.json` and a ledger line are written next to the usual evidence. See `reference\tool-mode.md`. Building a tool from a verified project (the `TOOL` block, publishing, the assistant's instructions) is a later stage.
 
 ## Limits
 

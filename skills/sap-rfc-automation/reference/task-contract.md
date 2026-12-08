@@ -34,7 +34,7 @@ Each file is evaluated inside its own function scope: tasks do not share globals
 
 | Member | Meaning |
 |---|---|
-| `engine.call(label, fm, inputs, opts)` | Calls a function module. `inputs` = `{ NAME: value }` of scalar importing parameters (dates as `YYYYMMDD` text). `opts` (optional) = `{ structures: { STRUCT: { FIELD: value } }, tables: { TABLE: [ { FIELD: value } ] } }`. Every input is read back; a difference is recorded as a warning. Returns the answer object. |
+| `engine.call(label, fm, inputs, opts)` | Calls a function module. `inputs` = `{ NAME: value }` of scalar importing parameters (dates as `YYYYMMDD` text). `opts` (optional) = `{ structures: { STRUCT: { FIELD: value } }, tables: { TABLE: [ { FIELD: value } ] } }`. Every input is read back; a difference is recorded as a warning. Returns the answer object. **Only a function module declared in `FUNCTION_MODULES` with `ACCESS: "read"` may be called**: any other call (undeclared, or declared `write`) is refused before it reaches SAP and the task ends with `ERROR`, also when the task catches the exception. |
 | `engine.emit(dataset, rows, meta)` | Hands a dataset (declared in `task.js`) to the engine. `rows` = array of objects `{ COLUMN: text }`. `meta`: `{ source: answer, table: "T" }` to verify rows equal the rows SAP returned in table T; or `{ expected: n, examined: m }` when the rows are derived (grouped, filtered) and the task counted what it examined; `{ titles: { COLUMN: title } }` overrides column titles. |
 | `engine.result(status, text)` | `OK`, `FINDINGS`, `NOT CHECKED` or `ERROR`, and one sentence with the numbers. The last call wins. |
 | `engine.note(text)` | a note shown in the report and the console (the window used, where titles came from) |

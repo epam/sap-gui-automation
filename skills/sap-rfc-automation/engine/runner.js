@@ -13,6 +13,7 @@
 //
 // Run (64-bit cscript, run.cmd, or double-click):
 //   cscript //nologo runner.js [/system:<dir>] [/validate] [/yes] [/noopen] [/raw] [task ...] [KEY=VALUE ...]
+//   cscript //nologo runner.js /tool [/validate] /in:<file>        tool mode for an AI caller (reference\tool-mode.md): no popups, the values come from the input file
 //
 //   task ...     task folders to run alone (no scenario). Without names: the scenario; without a scenario: every task folder.
 //   /raw         also write the raw answer of every call (inputs, scalar results, the first rows of every table) to out\run_<time>\raw\.
@@ -24,7 +25,7 @@
 // Parameter order (later wins): default in task.js, scenario PARAMS, system global.js, system <task>\config.js, system scenario.js, command line.
 // Exit code: 0 nothing found, 1 findings or errors, 2 bad arguments or no logon.
 
-var ENGINE_VERSION = "0.3";
+var ENGINE_VERSION = "0.4";
 var MAX_FILE_ROWS = 50000;    // rows written to a dataset file
 var RAW_MAX_ROWS = 1000;      // rows per table written to the raw data log (/raw)
 var STATUSES = { "OK": 1, "FINDINGS": 1, "NOT CHECKED": 1, "ERROR": 1 };
@@ -75,12 +76,13 @@ eval(readText(ENGINE_DIR + "\\lib\\rfc.js"));
 
 function stop(text) {
     if (CONSOLE_FILE !== "") { say("ERROR: " + text); } else { WScript.Echo("ERROR: " + text); }   // once the run folder exists the message is also kept in console.log
+    if (typeof TM !== "undefined" && TM.active) { WScript.Quit(TM.finish("NOT RUN", { summary: text, problems: [text], system: toolSystem() })); }
     WScript.Quit(2);
 }
 
 // ---------- arguments ----------
 var ARGS = (function () {
-    var a = { system: "", names: [], cli: {}, validate: false, yes: false, noopen: false, raw: false, bad: [] };
+    var a = { system: "", names: [], cli: {}, validate: false, yes: false, noopen: false, raw: false, tool: false, inFile: "", bad: [] };
     var named = WScript.Arguments.Named, unnamed = WScript.Arguments.Unnamed, i, s, m, e;
     for (i = 0; i < unnamed.length; i++) {
         s = unnamed.Item(i);
@@ -88,16 +90,25 @@ var ARGS = (function () {
         if (m) { a.cli[m[1]] = m[2]; } else { a.names.push(s); }
     }
     for (e = new Enumerator(named); !e.atEnd(); e.moveNext()) {
-        if (!/^(system|validate|yes|noopen|raw)$/.test(e.item())) { a.bad.push("/" + e.item()); }
+        if (!/^(system|validate|yes|noopen|raw|tool|in)$/.test(e.item())) { a.bad.push("/" + e.item()); }
     }
     a.raw = named.Exists("raw");
     a.system = named.Exists("system") ? String(named.Item("system")) : "";
     a.validate = named.Exists("validate");
     a.yes = named.Exists("yes");
     a.noopen = named.Exists("noopen");
+    a.tool = named.Exists("tool");
+    a.inFile = named.Exists("in") ? fso.GetAbsolutePathName(String(named.Item("in"))) : "";
+    if (named.Exists("in") && !a.tool) { a.bad.push("/in (needs /tool)"); }
+    if (a.tool) {   // strict: the only way to give values is the input file; no popups
+        if (named.Exists("system") || named.Exists("yes") || named.Exists("noopen") || named.Exists("raw")) { a.bad.push("/system /yes /noopen /raw are not accepted in tool mode"); }
+        if (a.names.length > 0) { a.bad.push("task names are not accepted in tool mode (the tool is the scenario)"); }
+        a.yes = true;
+        a.noopen = true;
+    }
     return a;
 })();
-if (ARGS.bad.length > 0) { stop("unknown option(s): " + ARGS.bad.join(", ") + " (known: /system /validate /yes /noopen /raw)"); }
+if (ARGS.bad.length > 0) { stop("unknown or not allowed option(s): " + ARGS.bad.join(", ") + " (known: /system /validate /yes /noopen /raw /tool /in)"); }
 
 // ---------- loading content ----------
 // A file defines "var <name> = ..." or a function: evaluated inside a function so that tasks do not share globals.
@@ -147,6 +158,83 @@ if (PROBLEMS.length > 0) { stop(PROBLEMS.join("\n       ")); }
 var REPORT_FILE = CONTENT_DIR + "\\report.js";
 var REPORT_ON = fso.FileExists(REPORT_FILE) && !(SCENARIO && SCENARIO.REPORT === false);
 
+// ---------- tool mode: contract 1 (lib\tool.js, reference\tool-mode.md) ----------
+// The caller's values come from the input file, are checked against TOOL.EXPOSE (before any logon) and become the top parameter layer, "tool call".
+var TOOL_BLOCK = null, TOOL_IN = null, TOOL_ENV = null, TOOL_PROBLEMS = [], TOOL_WARNINGS = [];
+
+// What the engine knows about a key of the caller: NAME (every task that has it) or task.NAME.
+function toolParamInfo(key) {
+    var r = { found: false, ambiguous: false, type: "", systemSpecific: false }, m = /^(.*)\.([^.]+)$/.exec(key), tid = m ? m[1] : "", name = m ? m[2] : key, t, q, p, type;
+    for (t = 0; t < TASKS.length; t++) {
+        if (tid !== "" && TASKS[t].ID !== tid) { continue; }
+        for (q = 0; q < TASKS[t].PARAMS.length; q++) {
+            p = TASKS[t].PARAMS[q];
+            if (p.NAME !== name) { continue; }
+            type = p.TYPE === "number" ? "number" : "text";
+            if (r.found && r.type !== type) { r.ambiguous = true; }
+            r.found = true;
+            r.type = type;
+            if (p.KIND === "system-specific") { r.systemSpecific = true; }
+        }
+    }
+    return r;
+}
+
+function toolSystem() {
+    var i = RFC.info;
+    return i.sid === "?" ? { sid: "", client: "", user: "", host: "" } : { sid: i.sid, client: i.client, user: i.user, host: i.host };
+}
+
+if (ARGS.tool) {
+    eval(readText(ENGINE_DIR + "\\lib\\tool.js"));
+    TOOL_BLOCK = SCENARIO && SCENARIO.TOOL ? SCENARIO.TOOL : null;
+    TOOL_ENV = { kind: "rfc", locked: [], paramInfo: toolParamInfo };
+    (function () {
+        var k, list, i;
+        for (k in ARGS.cli) { if (has(ARGS.cli, k)) { TOOL_PROBLEMS.push("KEY=VALUE arguments are not accepted in tool mode: put the values into the input file"); break; } }
+        if (!SCENARIO) { TOOL_PROBLEMS.push("tool mode needs content\\scenario.js with a TOOL block"); }
+        TOOL_IN = TM.readInput(ARGS.inFile);
+        for (i = 0; i < TOOL_IN.problems.length; i++) { TOOL_PROBLEMS.push(TOOL_IN.problems[i]); }
+        list = TM.checkBlock(TOOL_BLOCK, TOOL_ENV);
+        for (i = 0; i < list.length; i++) { TOOL_PROBLEMS.push(list[i]); }
+        if (list.length === 0) {
+            list = TM.checkValues(TOOL_BLOCK, TOOL_IN.values, TOOL_ENV);
+            for (i = 0; i < list.length; i++) { TOOL_PROBLEMS.push(list[i]); }
+        }
+    })();
+    if (TOOL_PROBLEMS.length === 0) { ARGS.cli = TOOL_IN.values; }
+}
+
+// The result of a finished run: one item per task, the files that matter, a preview of the datasets (the first 20 rows).
+function toolFinishOk() {
+    var items = [], files = [], preview = {}, st = [], i, j, T, d, rows, row, cols, cc, rr, text;
+    for (i = 0; i < RUN_TASKS.length; i++) {
+        T = RUN_TASKS[i];
+        st.push(T.status);
+        items.push({ id: T.id, title: T.title, status: T.status, text: T.found, files: [] });
+        for (j = 0; j < T.datasets.length; j++) {
+            d = T.datasets[j];
+            if (d.file !== "") { items[i].files.push({ path: RUN_DIR + "\\datasets\\" + d.file, kind: "dataset", rows: d.count }); }
+            cols = [];   // the declared columns; without a declaration the keys of the first row
+            for (cc = 0; cc < d.columns.length; cc++) { cols.push(d.columns[cc].NAME); }
+            if (cols.length === 0 && d.rows.length > 0) { for (cc in d.rows[0]) { if (has(d.rows[0], cc)) { cols.push(cc); } } }
+            rows = [];
+            for (rr = 0; rr < d.rows.length && rr < 20; rr++) {
+                row = [];
+                for (cc = 0; cc < cols.length; cc++) { row.push(has(d.rows[rr], cols[cc]) ? d.rows[rr][cols[cc]] : ""); }
+                rows.push(row);
+            }
+            preview[T.id + "." + d.id] = { columns: cols, totalRows: d.count, rows: rows };
+        }
+    }
+    files.push({ path: RUN_DIR + "\\run.json", kind: "record" });
+    files.push({ path: RUN_DIR + "\\trace.log", kind: "log" });
+    files.push({ path: RUN_DIR + "\\console.log", kind: "log" });
+    if (REPORT_BUILT) { files.push({ path: RUN_DIR + "\\report.html", kind: "report" }); }
+    text = COUNTS.OK + " OK, " + COUNTS.FINDINGS + " with findings, " + COUNTS["NOT CHECKED"] + " not checked, " + COUNTS.ERROR + " errors in " + RUN_TASKS.length + " task(s)";
+    return TM.finish(TM.runStatus(st), { summary: text, system: toolSystem(), items: items, files: files, preview: preview, warnings: WARNINGS.concat(TOOL_WARNINGS) });
+}
+
 // ---------- parameters ----------
 // System parameters of one system: global.js, scenario.js and <task>\config.js, each "var PARAMS = {...}".
 function loadSystem(sid) {
@@ -178,7 +266,7 @@ function layersFor(sys) {
     var out = [["scenario", SCENARIO && SCENARIO.PARAMS ? SCENARIO.PARAMS : {}, ""], ["system global.js", sys.global, ""]], i;
     for (i = 0; i < TASKS.length; i++) { if (has(sys.tasks, TASKS[i].ID)) { out.push(["system " + TASKS[i].ID + "\\config.js", sys.tasks[TASKS[i].ID], TASKS[i].ID]); } }
     out.push(["system scenario.js", sys.scenario, ""]);
-    out.push(["command line", ARGS.cli, ""]);
+    out.push([ARGS.tool ? "tool call" : "command line", ARGS.cli, ""]);
     return out;
 }
 
@@ -226,6 +314,10 @@ if (ARGS.validate) {
     (function () {
         var sys = loadSystem(""), i, j, t, ps, warn;
         WScript.Echo("Engine " + ENGINE_VERSION + " - validate only, nothing is run and SAP is not touched");
+        if (ARGS.tool) {
+            if (TOOL_PROBLEMS.length > 0) { WScript.Echo("REJECTED:\n  " + TOOL_PROBLEMS.join("\n  ")); WScript.Quit(2); }
+            WScript.Echo("Tool " + TOOL_BLOCK.NAME + ", call " + TOOL_IN.callId + ": the TOOL block and the input file are valid (the values below marked [tool call] come from the caller)");
+        }
         WScript.Echo("Scenario: " + (SCENARIO ? SCENARIO.NAME + " - " + SCENARIO.DESCRIPTION : "none (" + (ARGS.names.length > 0 ? "tasks named on the command line" : "every task folder runs") + ")"));
         WScript.Echo("Report: " + (REPORT_ON ? "on (" + REPORT_FILE + ")" : "off"));
         WScript.Echo("System parameters: " + sys.note + (sys.dir !== "" ? " (" + sys.dir + ")" : ""));
@@ -251,11 +343,28 @@ if (ARGS.validate) {
 // ---------- run ----------
 var RUN_START = new Date();
 var RUN_ID = "run_" + fileStamp(RUN_START);
+(function () {   // two runs started in the same second must not share a folder (a rejected tool call next to a running one)
+    var n = 2, base = RUN_ID;
+    while (fso.FolderExists(ROOT + "\\out\\" + RUN_ID)) { RUN_ID = base + "_" + n; n++; }
+})();
 var RUN_DIR = ROOT + "\\out\\" + RUN_ID;
 ensureFolder(RUN_DIR + "\\datasets");
 startConsoleLog(RUN_DIR + "\\console.log");
 shell.CurrentDirectory = RUN_DIR;   // the SAP RFC library writes dev_rfc.log into the current folder
 say("RFC automation, engine " + ENGINE_VERSION + ", run " + RUN_ID + ", " + TASKS.length + " task(s). Output: " + RUN_DIR);
+
+if (ARGS.tool) {   // every call leaves a result and a ledger line, also a rejected one
+    TM.begin({ kind: "rfc", engine: "rfc " + ENGINE_VERSION, outDir: ROOT + "\\out", runDir: RUN_DIR, block: TOOL_BLOCK, callId: TOOL_IN.callId, inputPath: ARGS.inFile, requested: TOOL_IN.values });
+    if (TOOL_PROBLEMS.length > 0) {
+        say("REJECTED: " + TOOL_PROBLEMS.join("; "));
+        WScript.Quit(TM.finish("REJECTED", { summary: "rejected: " + TOOL_PROBLEMS[0], problems: TOOL_PROBLEMS }));
+    }
+    (function () {
+        var l = TM.lock(ROOT + "\\out");
+        if (!l.ok) { say("REJECTED: " + l.problem); WScript.Quit(TM.finish("REJECTED", { summary: l.problem, problems: [l.problem] })); }
+        if (l.warning !== "") { TOOL_WARNINGS.push(l.warning); }
+    })();
+}
 
 // /raw: the raw answer of every call is written right after the call (an answer can no longer be read once the same function module is called again).
 function writeRaw(c) {
@@ -296,6 +405,11 @@ if (RFC.info.language !== "" && RFC.info.language !== "EN" && RFC.info.language 
     stop("the logon language is " + RFC.info.language + ", not EN. This tool supports English only: log on again and keep the language EN. Exiting.");
 }
 
+if (ARGS.tool && !TM.systemAllowed(TOOL_BLOCK, RFC.info.sid, RFC.info.client)) {   // a tool made for one system must not run on another
+    RFC.logoff();
+    stop("system " + RFC.info.sid + ", client " + RFC.info.client + " is not in TOOL.SYSTEMS (" + TOOL_BLOCK.SYSTEMS.join(", ") + "): nothing was run.");
+}
+
 var SYS_PARAMS = loadSystem(RFC.info.sid);
 var PARAMS_OF = {};
 (function () {
@@ -328,12 +442,30 @@ function paramValues(list) {
     return p;
 }
 
+// A task may call only the function modules it declares in FUNCTION_MODULES, and only with ACCESS "read" (tasks that change data are not supported yet).
+// Returns "" when the call is allowed, otherwise the reason.
+function callRefusal(task, fm) {
+    var i, d;
+    for (i = 0; i < task.FUNCTION_MODULES.length; i++) {
+        d = task.FUNCTION_MODULES[i];
+        if (d.NAME !== fm) { continue; }
+        if (d.ACCESS === "read") { return ""; }
+        if (d.ACCESS === "write") { return "function module " + fm + " is declared write: tasks that change data are not supported yet"; }
+        return "function module " + fm + " has no valid ACCESS in the descriptor of task " + task.ID + " (read or write)";
+    }
+    return "function module " + fm + " is not declared in FUNCTION_MODULES of task " + task.ID + ": declare it (with ACCESS read) or do not call it";
+}
+
 function makeEngineApi(T, task) {
     return {
         session: { sid: RFC.info.sid, host: RFC.info.host, client: RFC.info.client, user: RFC.info.user, release: RFC.info.release },
         say: function (s) { say("[" + task.ID + "] " + s); },
         note: function (s) { T.notes.push(s); say("[" + task.ID + "] " + s); },
-        call: function (label, fm, inputs, opts) { return RFC.call(label, fm, inputs, opts); },
+        call: function (label, fm, inputs, opts) {
+            var why = callRefusal(task, fm);
+            if (why !== "") { T.refused.push(why); throw fail(why); }
+            return RFC.call(label, fm, inputs, opts);
+        },
         emit: function (id, rows, meta) { emitDataset(T, task, id, rows, meta || {}); },
         result: function (status, found) {
             if (!has(STATUSES, status)) { T.status = "ERROR"; T.found = "the task set the unknown status [" + status + "]"; return; }
@@ -355,6 +487,7 @@ function emitDataset(T, task, id, rows, meta) {
 
 function finalizeTask(T) {
     var i, d, c, bad = [];
+    for (i = 0; i < T.refused.length; i++) { bad.push("call refused: " + T.refused[i]); }   // also when the task caught the error
     for (i = 0; i < T.datasets.length; i++) {
         d = T.datasets[i];
         if (typeof d.expected === "number") {
@@ -367,7 +500,7 @@ function finalizeTask(T) {
         if (c.result === "ERROR" && (T.status === "OK" || T.status === "FINDINGS")) { bad.push("call " + c.no + " (" + c.fm + ") failed with " + c.error + " but the task reported " + T.status); }
         if (c.warns.length > 0) { T.verify.push("call " + c.no + ": " + c.warns.join("; ")); }
     }
-    if (bad.length > 0) { T.status = "ERROR"; T.found = "verification failed: " + bad.join("; ") + (T.found !== "" ? " (task said: " + T.found + ")" : ""); }
+    if (bad.length > 0) { T.status = "ERROR"; T.found = "verification failed: " + bad.join("; ") + (T.found !== "" && (T.refused.length === 0 || T.found.indexOf(T.refused[0]) < 0) ? " (task said: " + T.found + ")" : ""); }
     if (T.status === "") { T.status = "ERROR"; T.found = "the task did not report a result"; }
 }
 
@@ -376,7 +509,7 @@ var RUN_TASKS = [];
     var i, j, task, T, fn, t0;
     for (i = 0; i < TASKS.length; i++) {
         task = TASKS[i];
-        T = { id: task.ID, title: task.TITLE, description: task.DESCRIPTION, verdict: task.VERDICT || "", fms: [], assumptions: task.ASSUMPTIONS || [], params: PARAMS_OF[task.ID], datasets: [], notes: [], verify: [], status: "", found: "", callsFrom: RFC.trace.length + 1, callsTo: 0, ms: 0 };
+        T = { id: task.ID, title: task.TITLE, description: task.DESCRIPTION, verdict: task.VERDICT || "", fms: [], assumptions: task.ASSUMPTIONS || [], params: PARAMS_OF[task.ID], datasets: [], notes: [], verify: [], refused: [], status: "", found: "", callsFrom: RFC.trace.length + 1, callsTo: 0, ms: 0 };
         for (j = 0; j < task.FUNCTION_MODULES.length; j++) { T.fms.push({ name: task.FUNCTION_MODULES[j].NAME, access: task.FUNCTION_MODULES[j].ACCESS }); }
         RFC.task = task.ID;
         say("=== " + task.TITLE);
@@ -497,6 +630,7 @@ RUN.finished = stamp(new Date());
     say("");
     for (i = 0; i < RUN_TASKS.length; i++) { say(RUN_TASKS[i].status + "  " + RUN_TASKS[i].title + " - " + RUN_TASKS[i].found); }
     say(REPORT_BUILT ? "Report: " + target : "Results folder: " + target);
+    if (ARGS.tool) { WScript.Quit(toolFinishOk()); }
     if (!ARGS.noopen) {
         if (shell.Popup("Finished on " + RFC.info.sid + ": " + COUNTS.OK + " OK, " + COUNTS.FINDINGS + " with findings, " + COUNTS["NOT CHECKED"] + " not checked, " + COUNTS.ERROR + " errors.\n\n" + (REPORT_BUILT ? "Open the report?" : "Open the results folder?"), 0, "RFC automation", 4 + 32) === 6) {
             shell.Run('"' + target + '"');

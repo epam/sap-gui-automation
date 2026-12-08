@@ -688,8 +688,11 @@ SC.bmpToPng = function (bmpPath, pngPath) {
 // SAP GUI always writes a BMP, which is then converted to PNG; the BMP is deleted only after the PNG is verified.
 // If the conversion fails the BMP is kept (same name, .bmp) and the capture still counts as saved.
 // Returns { file: the file that was saved, warn: "" or why the PNG could not be made }.
+// Tool mode without screenshots: the runner puts the file no_screenshots.flag into the capture folder (the folder above screens\); then nothing is saved
+// and { file: "", warn: "" } is returned. This works for run.js too (its own process), so no script has to change.
 SC.screenshot = function (session, pngPath) {
     var bmpPath = pngPath.replace(/\.png$/i, ".bmp");
+    if (SC.fso.FileExists(SC.fso.GetParentFolderName(SC.fso.GetParentFolderName(pngPath)) + "\\no_screenshots.flag")) { return { file: "", warn: "" }; }
     session.ActiveWindow.HardCopy(bmpPath, "image/bmp");
     if (!SC.fso.FileExists(bmpPath)) { throw new Error("screenshot file was not created"); }
     try {
