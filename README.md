@@ -23,8 +23,6 @@ Copy-Item -Recurse skills\* <working folder>\.claude\skills\
 
 You can copy only one skill folder if you need only one. Then ask Claude Code for what you need, for example "turn this SAP GUI recording into a reusable step" or "check short dumps and the system log on my sandbox".
 
-If you used this repository earlier by cloning it directly as `.claude\skills\sap-gui-automation`: the skill now lives in `skills\sap-gui-automation`; replace the old folder with that one.
-
 ## Repository layout
 
 ```

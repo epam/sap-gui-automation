@@ -1,4 +1,14 @@
-# Cost and effort of generating SAP GUI automations with the skill
+# Cost and effort example: generating SAP GUI automations with the skill
+
+> **Scope: an estimate based on one part of this repository, not on all of it.** The measurements cover the research that produced the `sap-gui-automation` skill, up to a snapshot taken on 13 November 2026:
+>
+> | | Included in the measurements | Not included |
+> |---|---|---|
+> | Skill | `sap-gui-automation`, as of commit `33fba27` (the history of `skills/sap-gui-automation` has it) | `sap-rfc-automation` |
+> | Engine | versions 2.0 to **2.10** | 2.11 (screenshots as PNG), 2.12 (one-write run summary, log write retry) and the changes made after a client roll-out |
+> | Example projects | `rz10_profile_parameter` and `system_check` (the two worked examples of the research) | `system_health_check`, `system_check_rfc` |
+>
+> The repository has grown since, so the figures below say nothing about the cost of the later engine versions, examples or the RFC skill.
 
 > **These are AI-generated estimations, but they are based on real statistics.** Claude Code collected the figures of the research from CodeMie analytics and calculated the estimates with a simple model whose assumptions are stated below. The research figures are measured; the estimates are not measurements. Read "How far to trust these numbers" before quoting any figure, and "How exactly this was calculated" at the bottom to check every number.
 
