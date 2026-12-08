@@ -1,0 +1,34 @@
+// content\smq2_inbound\task.js - DESCRIPTOR of the task (data only; the code is in run.js). Read this first.
+var TASK = {
+    ID: "smq2_inbound",
+    TITLE: "SMQ2 - inbound qRFC queues in error",
+    DESCRIPTION: "Lists the inbound qRFC queues that the system itself reports as being in error.",
+
+    PARAMS: [],
+
+    FUNCTION_MODULES: [
+        { NAME: "TRFC_QIN_GET_ERROR_QUEUES", ACCESS: "read", PURPOSE: "inbound queues in error state, with the function module's own default selection" }
+    ],
+
+    DATASETS: [
+        { ID: "queues", TITLE: "Queues in error", PRIMARY: true, COLUMNS: [
+            { NAME: "QNAME", TITLE: "Queue", TYPE: "text", MEANING: "Name of the queue." },
+            { NAME: "DEST", TITLE: "Destination", TYPE: "text", MEANING: "RFC destination of the queue." },
+            { NAME: "QSTATE", TITLE: "State", TYPE: "text", MEANING: "Queue state as returned by the system (a code)." },
+            { NAME: "QCOUNT", TITLE: "Entries", TYPE: "number", MEANING: "Number of entries in the queue." },
+            { NAME: "QLUWCNT", TITLE: "LUWs", TYPE: "number", MEANING: "Number of LUWs in the queue." },
+            { NAME: "QRFCUSER", TITLE: "User", TYPE: "text", MEANING: "User that created the first entry." },
+            { NAME: "QRFCFNAM", TITLE: "Function", TYPE: "text", MEANING: "Function module of the first entry." },
+            { NAME: "QRFCDATUM", TITLE: "Date", TYPE: "date", MEANING: "Date of the first entry." },
+            { NAME: "QRFCUZEIT", TITLE: "Time", TYPE: "time", MEANING: "Time of the first entry." },
+            { NAME: "ERRMESS", TITLE: "Error message", TYPE: "text", MEANING: "Error text of the queue." }
+        ] }
+    ],
+
+    ASSUMPTIONS: [
+        "What counts as an error queue is decided by the function module (state and its age limit TIME_DIFF, default 00:30:00); it is not re-evaluated here.",
+        "Only queues of the logon client are selected (default CLIENT of the function module)."
+    ],
+
+    VERDICT: "FINDINGS when at least one queue is returned; OK when none; ERROR when the call fails."
+};
