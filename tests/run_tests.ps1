@@ -33,10 +33,11 @@ function Invoke-Runner([string]$project, [string[]]$arguments) {
     return [pscustomobject]@{ Code = $LASTEXITCODE; Text = $out }
 }
 
-function Assert-Result([string]$label, $r, [int]$exit, $contains) {
+function Assert-Result([string]$label, $r, [int]$exit, $contains, $notContains = $null) {
     $problems = @()
     if ($r.Code -ne $exit) { $problems += "exit code " + $r.Code + ", expected " + $exit }
     foreach ($c in @($contains)) { if ($r.Text.IndexOf([string]$c, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { $problems += "output does not contain [" + $c + "]" } }
+    foreach ($c in @($notContains)) { if ($null -ne $c -and $r.Text.IndexOf([string]$c, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { $problems += "output must not contain [" + $c + "]" } }
     $detail = ""
     if ($problems.Count -gt 0) { $detail = ($problems -join "; ") + " | output: " + ($r.Text -replace "\s+", " ").Trim() }
     if ($detail.Length -gt 400) { $detail = $detail.Substring(0, 400) + "..." }
@@ -65,7 +66,7 @@ function Test-Engine([string]$key) {
         $n++
         $f = Join-Path $project ("in\v" + $n + ".txt")
         Write-InputFile $f $c.input
-        Assert-Result ($key + " validate: " + $c.name) (Invoke-Runner $project @("/tool", "/validate", "/in:$f")) $c.exit $c.contains
+        Assert-Result ($key + " validate: " + $c.name) (Invoke-Runner $project @("/tool", "/validate", "/in:$f")) $c.exit $c.contains $c.notContains
     }
 
     foreach ($c in $def.options) {
@@ -79,7 +80,12 @@ function Test-Engine([string]$key) {
         $text = $original.Replace([string]$c.replace[0], [string]$c.replace[1])
         if ($text -ceq $original) { Check ($key + " block: " + $c.name) $false "the replacement did not change the fixture scenario"; continue }
         [System.IO.File]::WriteAllText($scenario, $text, [System.Text.Encoding]::ASCII)
-        Assert-Result ($key + " block: " + $c.name) (Invoke-Runner $project @("/tool", "/validate", "/in:$okFile")) $c.exit $c.contains
+        $blockInput = $okFile
+        if ($c.input) {
+            $blockInput = Join-Path $project ("in\block_" + [guid]::NewGuid().ToString("N").Substring(0, 6) + ".txt")
+            Write-InputFile $blockInput $c.input
+        }
+        Assert-Result ($key + " block: " + $c.name) (Invoke-Runner $project @("/tool", "/validate", "/in:$blockInput")) $c.exit $c.contains
     }
     [System.IO.File]::WriteAllText($scenario, $original, [System.Text.Encoding]::ASCII)
 
@@ -209,6 +215,8 @@ function Test-Static {
     }
     foreach ($skill in "sap-rfc-automation", "sap-gui-automation") {
         foreach ($f in Get-ChildItem (Join-Path $repo ("skills\" + $skill + "\engine")) -Recurse -Filter "*.js") {
+            $abbrev = @(Select-String -Path $f.FullName -Pattern '\bctx\b|[a-z]Ctx\b' | ForEach-Object { $_.LineNumber })
+            Check ("static: readable names, no ctx: " + $skill + "\engine\" + $f.FullName.Substring($f.FullName.IndexOf("\engine\") + 8)) ($abbrev.Count -eq 0) ("ctx on line(s) " + ($abbrev -join ", "))
             $bad = @([System.IO.File]::ReadAllBytes($f.FullName) | Where-Object { $_ -gt 127 }).Count
             Check ("static: ASCII only: " + $skill + "\engine\" + $f.FullName.Substring($f.FullName.IndexOf("\engine\") + 8)) ($bad -eq 0) ($bad.ToString() + " byte(s) above 127")
         }

@@ -55,6 +55,7 @@ var SCENARIO = {
     //     SYSTEMS: ["{{SID}}"],
     //     LOGON: "open_session",
     //     PUBLISH_ID: "{{publish id}}",
+    //     SELECT: ["{{STEP}}"],   // optional: the steps the caller may run alone (only=...); only independent steps
     //     SCREENSHOTS: false,
     //     EXPOSE: [
     //         { NAME: "{{DATE_FROM}}", PATTERN: "^@today(-[0-9]{1,2})?$" }

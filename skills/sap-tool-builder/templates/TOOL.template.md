@@ -27,6 +27,15 @@ You may set only the values below. Anything else is rejected before SAP is touch
 {{GUI only: a key applies to EVERY step that has a parameter of that name and replaces that step's own value. Say which steps a key reaches and what each step used before, so the assistant is not surprised (for example: one DATE_FROM for the short dumps and the system log, which had different windows).}}
 {{RFC: keys are NAME (every task that has it) or task.NAME (one task); say which form is exposed.}}
 
+## Choosing what to run
+
+{{Only when the TOOL block has SELECT; otherwise delete this section: the tool always runs the whole scenario.}}
+By default the whole scenario runs. You may run only some of it: add a line `only=<name>,<name>` to the input file, with names from the table below (the order of the scenario is kept). Choose the smallest set that answers the question: it is faster, loads the system less and gives you less to read.
+
+| Name | What it answers | Roughly how long |
+|---|---|---|
+| `{{name}}` | {{one line}} | {{seconds}} |
+
 ## How to call it
 
 1. Choose a **call id**: unique for each call, for example the date and time plus a counter (`20261208-153012-1`). Letters, digits, `_`, `.`, `-`; at most 64 characters.

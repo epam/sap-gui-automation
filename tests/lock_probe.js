@@ -4,7 +4,7 @@ var f = fso.OpenTextFile(WScript.Arguments(0), 1);
 eval(f.ReadAll());
 f.Close();
 var out = WScript.Arguments(1);
-TM.begin({ kind: "rfc", engine: "probe", outDir: out, runDir: out, block: null, callId: "probe", inputPath: "", requested: {} });
+TM.begin({ kind: "rfc", version: "probe", outDir: out, runDir: out, block: null, callId: "probe", inputPath: "", requested: {} });
 var r = TM.lock(out);
 WScript.Echo("lock: ok=" + r.ok + " warning=[" + r.warning + "]");
 if (r.ok) {

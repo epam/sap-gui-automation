@@ -24,6 +24,8 @@ DATE_FROM=@today-3
 
 Keys are plain parameter names. A key applies to **every step that declares it in its `config.js`** and wins over the scenario `PARAMS` and over a step's own `params`; the origin shown in `effective_config.js` is `tool call`. A step-qualified key (`step.KEY`) does not exist in this engine.
 
+`only` is a second reserved key, optional: a comma separated list of the steps to run, for example `only=st22,rz10`. Without it the whole scenario runs. Every name must be listed in `TOOL.SELECT`. The chosen steps run in the order of the scenario with their own pre- and post-checks, `onError` and parameters, in the open session; the result has items only for them (their folders are numbered by their place among the chosen steps), and `selected` in `result.json` and in the ledger names them.
+
 ## The TOOL block
 
 In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
@@ -37,13 +39,14 @@ In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
 | `LOGON` | `"open_session"` (the engine uses the open SAP GUI session) |
 | `EXPOSE[]` | the parameters the caller may set; everything else is locked. `NAME`; number: `MIN`, `MAX`; text: `PATTERN` (a regular expression the author anchors; required, without one any text would be accepted); `REQUIRED: true`. Cannot be exposed: the technical parameters `CONNECTION_INDEX`, `SESSION_INDEX`, `TRANSACTION`; a parameter that the system parameters set (it belongs to the system) or whose default is `CHANGE_ME`; list parameters. The type comes from the default in `config.js` (number or text; a boolean is text, use `^(true\|false)$`) |
 | `SCREENSHOTS` | `true` to keep screenshots; default off: no screenshot is taken, the screen dumps (text) are the evidence |
+| `SELECT` | optional: the steps the caller may choose to run alone with `only=`. A step can be listed only when nothing ties it to its neighbours: no `input` from an earlier step, no pre-check (it judges the screen the previous step left), and a `TRANSACTION` that is not empty (an empty one continues on the previous screen). The engine refuses a TOOL block that lists another step. Without `SELECT` the caller can run only the whole scenario |
 | `PUBLISH_ID` | text written by the publisher; copied to the result and the ledger |
 
 Ignored by the engine, for the generators and the adapter text: `FOR_AI`, `EXPECTED_SECONDS`, `MEANING`, `ITEM_NOTES`, housekeeping thresholds.
 
 ## What happens, in order
 
-1. Arguments, the input file, the TOOL block and the values are checked **before SAP is touched**; a problem gives status `REJECTED` (exit 2), a `result.json` with the problems and a ledger line.
+1. Arguments, the input file, the TOOL block, the values and `only` are checked **before SAP is touched**; a problem gives status `REJECTED` (exit 2), a `result.json` with the problems and a ledger line.
 2. One run at a time: the lock folder `out\tool.lock` holds a file that the running process keeps open. A second call is `REJECTED`; a lock left by an interrupted run is removed at once.
 3. **SAP GUI safety check**: exactly one SAP GUI session must be open, else `NOT RUN`. The scripts always work in the first session of the first connection; with several open they could run on a system nobody meant. Then the system and client must be in `SYSTEMS`, else `NOT RUN`.
 4. The scenario runs as usual (pre-checks, steps, post-checks, `onError`, the report if the scenario asks for one). Then `result.json`, the ledger line, `RESULT <path>`.
@@ -58,6 +61,7 @@ In the run folder `out\output\run<time>\`, for every call, also a rejected one. 
   "started": "", "finished": "", "engine": "gui 2.13",
   "system": { "sid": "", "client": "", "user": "", "host": "" },
   "requested": { "<key>": "<value the caller set>" },
+  "selected": [ "<step the caller chose with only=; empty = the whole scenario>" ],
   "folder": "<absolute run folder>",
   "files": [ { "path": "<log>", "kind": "log | report" } ],
   "items": [ { "id": "<step>", "title": "step N <step>", "status": "OK | FINDINGS | ERROR | EVIDENCE", "text": "one sentence",

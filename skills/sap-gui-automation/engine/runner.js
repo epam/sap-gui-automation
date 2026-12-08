@@ -307,6 +307,7 @@ var OUT_DIR = OUT_ROOT + "\\output\\" + RUN_ID;
 var TOOL_NO_SHOTS = false;   // tool mode: no screenshots (see markNoShots)
 var STEP_RESULTS = [];       // what runStep returned, in order (the tool result is built from it)
 var SCENARIO_ERRORS = [];    // why the scenario was not ready, when it was not
+var TOOL_ONLY = [];          // tool mode: the steps the caller selected (empty = the whole scenario)
 var LOG_FILE = OUT_ROOT + "\\log\\" + RUN_ID + ".log";
 
 ensureFolder(OUT_DIR);
@@ -989,11 +990,11 @@ function evaluateAndLog(tag, item, dumpText, lookup, evidence) {
 
 // Runs one pre-check or post-check. A post-check judges the screen the step ended on; a pre-check the screen the previous step left
 // (dumped now, before the step runs). Returns { pass, action, label, values }.
-//   kind "pre" | "post"; stepCtx = { no, script, params, prep, finalText, finalFile }
-function runCheckItem(kind, n, item, sc, stepCtx) {
+//   kind "pre" | "post"; stepInfo = { no, script, params, prep, finalText, finalFile }
+function runCheckItem(kind, n, item, sc, stepInfo) {
     var label = item.label;
-    var tag = "[" + sc.NAME + " #" + stepCtx.no + " " + stepCtx.script + "] " + (kind === "pre" ? "PRE " : "POST") + " \"" + label + "\" ";
-    var lookup = stepCtx.prep.lookup;
+    var tag = "[" + sc.NAME + " #" + stepInfo.no + " " + stepInfo.script + "] " + (kind === "pre" ? "PRE " : "POST") + " \"" + label + "\" ";
+    var lookup = stepInfo.prep.lookup;
     var dumpText = "";
     var evidence = "";
     var pass = false;
@@ -1002,10 +1003,10 @@ function runCheckItem(kind, n, item, sc, stepCtx) {
     var failAction = item.onFail || (kind === "pre" ? "continue" : "stop");
 
     if (kind === "post") {
-        dumpText = stepCtx.finalText;
-        evidence = stepCtx.finalFile;
+        dumpText = stepInfo.finalText;
+        evidence = stepInfo.finalFile;
     } else {
-        var now = saveFinalCapture(tag, "screen", stepCtx.prep.config, itemDirOf(sc, stepCtx.no, kind, n));
+        var now = saveFinalCapture(tag, "screen", stepInfo.prep.config, itemDirOf(sc, stepInfo.no, kind, n));
         dumpText = now.text;
         evidence = now.dumpFile;
     }
@@ -1054,11 +1055,11 @@ function runStep(sc, step, index) {
         log(tag + "ERROR: parameters: " + e.message);
         return { ok: false, stop: true, row: "step " + no + " " + step.script + " | parameters: ERROR", no: no, script: step.script, status: "ERROR", text: "parameters: " + e.message };
     }
-    var ctx = { no: no, script: step.script, params: step.params, prep: prep, finalText: "", finalFile: "" };
+    var stepInfo = { no: no, script: step.script, params: step.params, prep: prep, finalText: "", finalFile: "" };
 
     list = step.pre || [];
     for (i = 0; i < list.length && !skip && !stop; i++) {
-        res = runCheckItem("pre", i + 1, list[i], sc, ctx);
+        res = runCheckItem("pre", i + 1, list[i], sc, stepInfo);
         preText.push((res.pass ? "PASS" : "FAIL") + (res.action !== "continue" ? "->" + res.action : ""));
         if (res.action === "skip") { skip = true; }
         if (res.action === "stop") {
@@ -1083,8 +1084,8 @@ function runStep(sc, step, index) {
         var steps = countStepCaptures(scriptDir + "\\screen_dumps");
         if (steps > 0) { log(tag + "step captures saved in " + scriptDir + " (" + steps + ")"); }
         var capture = saveFinalCapture(tag, step.script, prep.config, scriptDir);
-        ctx.finalText = capture.text;
-        ctx.finalFile = capture.dumpFile;
+        stepInfo.finalText = capture.text;
+        stepInfo.finalFile = capture.dumpFile;
 
         if (!scriptOk) {
             runText = "FAILED";
@@ -1097,7 +1098,7 @@ function runStep(sc, step, index) {
             runText = "OK";
             list = step.post || [];
             for (i = 0; i < list.length && !stop; i++) {
-                res = runCheckItem("post", i + 1, list[i], sc, ctx);
+                res = runCheckItem("post", i + 1, list[i], sc, stepInfo);
                 postText.push("\"" + res.label + "\" " + (res.pass ? "PASS" : "FAIL") + (res.values.length ? " (" + res.values.join(", ") + ")" : ""));
                 if (!res.pass) { ok = false; postFail.push(res.label + ": " + (res.fails.length > 0 ? res.fails.join("; ") : "failed")); }
                 else { postPass.push(res.label + (res.values.length ? " (" + res.values.join(", ") + ")" : "")); }
@@ -1139,6 +1140,7 @@ function runScenario() {
         errors = ["STEPS must be a non-empty array"];
     } else {
         errors = normalizeScenario(sc);
+        if (errors.length === 0 && TOOL_ONLY.length > 0) { selectSteps(sc); }   // tool mode: only the steps the caller selected
         if (errors.length === 0) { errors = validateScenario(sc); }
         if (errors.length === 0) {
             sc.NAME = scenarioName;
@@ -1188,8 +1190,33 @@ function runScenario() {
 // ---------- tool mode: contract 1 (lib\tool.js, reference\tool-mode.md) ----------
 // The caller's values come from the input file, are checked against TOOL.EXPOSE before anything is touched, and become the top parameter layer ("tool call").
 
-var TOOL_BLOCK = null, TOOL_IN = null, TOOL_ENV = null, TOOL_PROBLEMS = [], TOOL_WARNINGS = [], TOOL_STEP_NAMES = [];
+var TOOL_BLOCK = null, TOOL_IN = null, TOOL_ENV = null, TOOL_PROBLEMS = [], TOOL_WARNINGS = [], TOOL_STEP_NAMES = [], TOOL_STEP_DEFS = [];
 var TOOL_SYSTEM = { sid: "", client: "", user: "", host: "" };
+
+// A step can be run alone only when nothing ties it to its neighbours. Returns "" or the reason.
+//   input: it takes a list that an earlier step exported;  pre: a pre-check judges the screen the PREVIOUS step left;
+//   an empty TRANSACTION: it continues on the screen the previous step left.
+function toolSelectable(name) {
+    var i, def, base;
+    for (i = 0; i < TOOL_STEP_DEFS.length; i++) {
+        def = TOOL_STEP_DEFS[i];
+        if (def.name !== name) { continue; }
+        if (def.input) { return "it takes a list that an earlier step exported (input)"; }
+        if (def.pre) { return "it has a pre-check, which judges the screen the previous step left"; }
+        try { base = loadConfig(CONTENT_DIR + "\\" + name + "\\config.js"); } catch (e) { return "its config.js cannot be read"; }
+        if (CK.has(base, "TRANSACTION") && String(base.TRANSACTION) === "") { return "it continues on the screen the previous step left (empty TRANSACTION)"; }
+    }
+    return "";
+}
+
+// The caller asked for some steps only (input line only=a,b): the others are dropped; the order, the checks and the parameters of the scenario stay.
+function selectSteps(sc) {
+    var keep = [], i, j;
+    for (i = 0; i < sc.STEPS.length; i++) {
+        for (j = 0; j < TOOL_ONLY.length; j++) { if (sc.STEPS[i].script === TOOL_ONLY[j]) { keep.push(sc.STEPS[i]); break; } }
+    }
+    sc.STEPS = keep;
+}
 
 function addAll(to, from) {
     var i;
@@ -1238,23 +1265,29 @@ function toolStart() {
     if (sc && typeof sc === "object") {
         TOOL_BLOCK = sc.TOOL ? sc.TOOL : null;
         if (CK.isArray(sc.STEPS)) {
-            for (i = 0; i < sc.STEPS.length; i++) { TOOL_STEP_NAMES.push(typeof sc.STEPS[i] === "string" ? sc.STEPS[i] : (sc.STEPS[i] && typeof sc.STEPS[i].step === "string" ? sc.STEPS[i].step : "")); }
+            for (i = 0; i < sc.STEPS.length; i++) {
+                TOOL_STEP_NAMES.push(typeof sc.STEPS[i] === "string" ? sc.STEPS[i] : (sc.STEPS[i] && typeof sc.STEPS[i].step === "string" ? sc.STEPS[i].step : ""));
+                TOOL_STEP_DEFS.push({ name: TOOL_STEP_NAMES[i], input: typeof sc.STEPS[i] === "object" && sc.STEPS[i] !== null && typeof sc.STEPS[i].input !== "undefined", pre: typeof sc.STEPS[i] === "object" && sc.STEPS[i] !== null && typeof sc.STEPS[i].pre !== "undefined" });
+            }
         }
     }
-    TOOL_ENV = { kind: "gui", locked: ["CONNECTION_INDEX", "SESSION_INDEX", "TRANSACTION"], paramInfo: toolParamInfo };
+    TOOL_ENV = { kind: "gui", locked: ["CONNECTION_INDEX", "SESSION_INDEX", "TRANSACTION"], paramInfo: toolParamInfo, names: TOOL_STEP_NAMES, selectable: toolSelectable };
     TOOL_IN = TM.readInput(ARGS.inFile);
     addAll(TOOL_PROBLEMS, TOOL_IN.problems);
     list = TM.checkBlock(TOOL_BLOCK, TOOL_ENV);
     addAll(TOOL_PROBLEMS, list);
-    if (list.length === 0) { addAll(TOOL_PROBLEMS, TM.checkValues(TOOL_BLOCK, TOOL_IN.values, TOOL_ENV)); }
-    if (TOOL_PROBLEMS.length === 0) { ARGS.cli = TOOL_IN.values; }
+    if (list.length === 0) {
+        addAll(TOOL_PROBLEMS, TM.checkValues(TOOL_BLOCK, TOOL_IN.values, TOOL_ENV));
+        addAll(TOOL_PROBLEMS, TM.checkOnly(TOOL_BLOCK, TOOL_IN.only, TOOL_ENV));
+    }
+    if (TOOL_PROBLEMS.length === 0) { ARGS.cli = TOOL_IN.values; TOOL_ONLY = TOOL_IN.only; }
 
     if (ARGS.validate) {   // a dry check: no result, no ledger line, no lock, no SAP
         if (TOOL_PROBLEMS.length > 0) { log("[tool] REJECTED: " + TOOL_PROBLEMS.join("; ")); WScript.Quit(2); }
         log("[tool] " + TOOL_BLOCK.NAME + ", call " + TOOL_IN.callId + ": the TOOL block and the input file are valid (the values marked [tool call] below come from the caller)");
         return;
     }
-    TM.begin({ kind: "gui", engine: "gui " + ENGINE_VERSION, outDir: OUT_ROOT, runDir: OUT_DIR, block: TOOL_BLOCK, callId: TOOL_IN.callId, inputPath: ARGS.inFile, requested: TOOL_IN.values });
+    TM.begin({ kind: "gui", version: "gui " + ENGINE_VERSION, outDir: OUT_ROOT, runDir: OUT_DIR, block: TOOL_BLOCK, callId: TOOL_IN.callId, inputPath: ARGS.inFile, requested: TOOL_IN.values, only: TOOL_IN.only });
     if (TOOL_PROBLEMS.length > 0) { toolReject("REJECTED", TOOL_PROBLEMS); }
     lock = TM.lock(OUT_ROOT);
     if (!lock.ok) { toolReject("REJECTED", [lock.problem]); }
@@ -1314,7 +1347,7 @@ function toolFinish() {
     addAll(warnings, TOOL_WARNINGS);
     files.push({ path: LOG_FILE, kind: "log" });
     if (fso.FileExists(OUT_DIR + "\\report.html")) { files.push({ path: OUT_DIR + "\\report.html", kind: "report" }); }
-    text = count.OK + " OK, " + count.FINDINGS + " with findings, " + count.ERROR + " errors, " + count.EVIDENCE + " evidence only in " + STEP_RESULTS.length + " step(s)";
+    text = count.OK + " OK, " + count.FINDINGS + " with findings, " + count.ERROR + " errors, " + count.EVIDENCE + " evidence only in " + STEP_RESULTS.length + " step(s)" + (TOOL_ONLY.length > 0 ? " (selected: " + TOOL_ONLY.join(", ") + "; " + TOOL_STEP_NAMES.length + " in the scenario)" : "");
     return TM.finish(TM.runStatus(st), { summary: text, system: TOOL_SYSTEM, items: items, files: files, warnings: warnings });
 }
 

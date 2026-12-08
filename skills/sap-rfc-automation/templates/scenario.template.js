@@ -26,6 +26,7 @@ var SCENARIO = {
     //     SYSTEMS: ["{{SID}}"],
     //     LOGON: "per_call",
     //     PUBLISH_ID: "{{publish id}}",
+    //     SELECT: ["{{task_id_1}}", "{{task_id_2}}"],   // optional: the tasks the caller may run alone (only=...)
     //     EXPOSE: [
     //         { NAME: "{{task_id_1}}.{{NUMBER_PARAM}}", MIN: 1, MAX: 7 },
     //         { NAME: "{{task_id_1}}.{{TEXT_PARAM}}", PATTERN: "^[A-Za-z0-9 _-]{1,20}$" }

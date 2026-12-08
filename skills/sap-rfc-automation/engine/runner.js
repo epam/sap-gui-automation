@@ -1,4 +1,4 @@
-// runner.js - engine of the RFC automation tool (sample, engine 0.2). Same on every system; it contains no task, scenario or report.
+// runner.js - engine of the RFC automation tool. Same on every system; it contains no task, scenario or report.
 //
 // English only: the logon language must be EN (preset in the logon dialog, checked after logon; otherwise the run stops). Texts and files are English.
 //
@@ -160,7 +160,18 @@ var REPORT_ON = fso.FileExists(REPORT_FILE) && !(SCENARIO && SCENARIO.REPORT ===
 
 // ---------- tool mode: contract 1 (lib\tool.js, reference\tool-mode.md) ----------
 // The caller's values come from the input file, are checked against TOOL.EXPOSE (before any logon) and become the top parameter layer, "tool call".
-var TOOL_BLOCK = null, TOOL_IN = null, TOOL_ENV = null, TOOL_PROBLEMS = [], TOOL_WARNINGS = [];
+var TOOL_BLOCK = null, TOOL_IN = null, TOOL_ENV = null, TOOL_PROBLEMS = [], TOOL_WARNINGS = [], TOOL_ALL_COUNT = 0;
+
+// The caller asked for some tasks only (input line only=a,b): the others are dropped; the order and the parameters of the scenario stay.
+function selectTasks(only) {
+    var keep = [], names = [], i, j;
+    if (only.length === 0) { return; }
+    for (i = 0; i < TASKS.length; i++) {
+        for (j = 0; j < only.length; j++) { if (TASKS[i].ID === only[j]) { keep.push(TASKS[i]); names.push(TASKS[i].ID); break; } }
+    }
+    TASKS = keep;
+    TASK_NAMES = names;
+}
 
 // What the engine knows about a key of the caller: NAME (every task that has it) or task.NAME.
 function toolParamInfo(key) {
@@ -188,7 +199,8 @@ function toolSystem() {
 if (ARGS.tool) {
     eval(readText(ENGINE_DIR + "\\lib\\tool.js"));
     TOOL_BLOCK = SCENARIO && SCENARIO.TOOL ? SCENARIO.TOOL : null;
-    TOOL_ENV = { kind: "rfc", locked: [], paramInfo: toolParamInfo };
+    TOOL_ALL_COUNT = TASKS.length;
+    TOOL_ENV = { kind: "rfc", locked: [], paramInfo: toolParamInfo, names: TASK_NAMES, selectable: function (name) { return ""; } };   // tasks are independent by design: any task can run alone
     (function () {
         var k, list, i;
         for (k in ARGS.cli) { if (has(ARGS.cli, k)) { TOOL_PROBLEMS.push("KEY=VALUE arguments are not accepted in tool mode: put the values into the input file"); break; } }
@@ -200,9 +212,11 @@ if (ARGS.tool) {
         if (list.length === 0) {
             list = TM.checkValues(TOOL_BLOCK, TOOL_IN.values, TOOL_ENV);
             for (i = 0; i < list.length; i++) { TOOL_PROBLEMS.push(list[i]); }
+            list = TM.checkOnly(TOOL_BLOCK, TOOL_IN.only, TOOL_ENV);
+            for (i = 0; i < list.length; i++) { TOOL_PROBLEMS.push(list[i]); }
         }
     })();
-    if (TOOL_PROBLEMS.length === 0) { ARGS.cli = TOOL_IN.values; }
+    if (TOOL_PROBLEMS.length === 0) { ARGS.cli = TOOL_IN.values; selectTasks(TOOL_IN.only); }
 }
 
 // The result of a finished run: one item per task, the files that matter, a preview of the datasets (the first 20 rows).
@@ -231,7 +245,7 @@ function toolFinishOk() {
     files.push({ path: RUN_DIR + "\\trace.log", kind: "log" });
     files.push({ path: RUN_DIR + "\\console.log", kind: "log" });
     if (REPORT_BUILT) { files.push({ path: RUN_DIR + "\\report.html", kind: "report" }); }
-    text = COUNTS.OK + " OK, " + COUNTS.FINDINGS + " with findings, " + COUNTS["NOT CHECKED"] + " not checked, " + COUNTS.ERROR + " errors in " + RUN_TASKS.length + " task(s)";
+    text = COUNTS.OK + " OK, " + COUNTS.FINDINGS + " with findings, " + COUNTS["NOT CHECKED"] + " not checked, " + COUNTS.ERROR + " errors in " + RUN_TASKS.length + " task(s)" + (TOOL_IN.only.length > 0 ? " (selected: " + TOOL_IN.only.join(", ") + "; " + TOOL_ALL_COUNT + " in the scenario)" : "");
     return TM.finish(TM.runStatus(st), { summary: text, system: toolSystem(), items: items, files: files, preview: preview, warnings: WARNINGS.concat(TOOL_WARNINGS) });
 }
 
@@ -354,7 +368,7 @@ shell.CurrentDirectory = RUN_DIR;   // the SAP RFC library writes dev_rfc.log in
 say("RFC automation, engine " + ENGINE_VERSION + ", run " + RUN_ID + ", " + TASKS.length + " task(s). Output: " + RUN_DIR);
 
 if (ARGS.tool) {   // every call leaves a result and a ledger line, also a rejected one
-    TM.begin({ kind: "rfc", engine: "rfc " + ENGINE_VERSION, outDir: ROOT + "\\out", runDir: RUN_DIR, block: TOOL_BLOCK, callId: TOOL_IN.callId, inputPath: ARGS.inFile, requested: TOOL_IN.values });
+    TM.begin({ kind: "rfc", version: "rfc " + ENGINE_VERSION, outDir: ROOT + "\\out", runDir: RUN_DIR, block: TOOL_BLOCK, callId: TOOL_IN.callId, inputPath: ARGS.inFile, requested: TOOL_IN.values, only: TOOL_IN.only });
     if (TOOL_PROBLEMS.length > 0) {
         say("REJECTED: " + TOOL_PROBLEMS.join("; "));
         WScript.Quit(TM.finish("REJECTED", { summary: "rejected: " + TOOL_PROBLEMS[0], problems: TOOL_PROBLEMS }));

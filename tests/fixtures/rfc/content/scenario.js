@@ -2,7 +2,7 @@
 var SCENARIO = {
     NAME: "fixture",
     DESCRIPTION: "Fixture of the offline tests of tool mode.",
-    TASKS: ["tool_demo"],
+    TASKS: ["tool_demo", "tool_second"],
     PARAMS: {},
     TOOL: {
         CONTRACT: 1,
@@ -11,6 +11,7 @@ var SCENARIO = {
         SYSTEMS: ["DEV"],
         LOGON: "per_call",
         PUBLISH_ID: "fixture-1",
+        SELECT: ["tool_demo", "tool_second"],
         EXPOSE: [
             { NAME: "tool_demo.DAYS", MIN: 1, MAX: 7 },
             { NAME: "tool_demo.HOURS", MIN: 1, MAX: 48 },

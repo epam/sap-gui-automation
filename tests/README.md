@@ -26,6 +26,7 @@ Windows PowerShell 5.1 and `cscript` are enough. The runner copies each engine f
 
 - the input file: valid, defaults only, comments, unknown or locked keys, ranges, patterns, a missing or bad `callId`, repeated keys, bad lines, long values;
 - the command line in tool mode: no `KEY=VALUE`, no task or step names, no options that tool mode does not accept, `/in` only with `/tool`;
+- choosing single tasks or steps (`only=` and `TOOL.SELECT`): one or several, the scenario order is kept, names that are not allowed, a continuation step or a step with `input` in `SELECT`, `only` without `SELECT`, repeated or malformed `only` lines;
 - the `TOOL` block: reserved or wrong `LOGON`, `MODE`, `SYSTEMS`, `CONTRACT`, exposing a locked, system-specific, list or unknown parameter, a text parameter without `PATTERN`, an invalid pattern;
 - a real run that is rejected: `result.json`, one ledger line per call, a folder of its own, no lock left behind;
 - the lock: refused while a run is alive, taken over when the run was killed;

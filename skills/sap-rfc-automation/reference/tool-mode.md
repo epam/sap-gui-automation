@@ -25,6 +25,8 @@ sm21_syslog.HOURS=6
 
 Keys are `NAME` (every task that has it) or `task.NAME`. The values become the top parameter layer, origin `tool call`.
 
+`only` is a second reserved key, optional: a comma separated list of the tasks to run, for example `only=st22_dumps,smq1_outbound`. Without it the whole scenario runs. Every name must be listed in `TOOL.SELECT`. The chosen tasks run in the order of the scenario, with the scenario parameters, in one logon; the result has items only for them, and `selected` in `result.json` and in the ledger names them. Tasks are independent by design, so any task of the scenario may be listed in `SELECT`.
+
 ## The TOOL block
 
 In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
@@ -37,13 +39,14 @@ In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
 | `SYSTEMS` | required: the system ids the tool may run on, `"DEV"` (any client) or `"DEV/100"`; any other system is `NOT RUN` right after logon |
 | `LOGON` | `"per_call"`: a logon dialog on every call, the person present. `"host"` is reserved and rejected until a session host exists |
 | `EXPOSE[]` | the parameters the caller may set; everything else is locked. `NAME` (`KEY` or `task.KEY`); number: `MIN`, `MAX`; text: `PATTERN` (a regular expression the author anchors; required, without one any text would be accepted); `REQUIRED: true`. System-specific parameters and list parameters cannot be exposed |
+| `SELECT` | optional: the tasks the caller may choose to run alone with `only=`; each must be a task of the scenario. Without `SELECT` the caller can run only the whole scenario |
 | `PUBLISH_ID` | text written by the publisher; copied to the result and the ledger |
 
 Ignored by the engine, for the generators and the adapter text: `FOR_AI`, `EXPECTED_SECONDS`, `MEANING`, `ITEM_NOTES`, housekeeping thresholds.
 
 ## What happens, in order
 
-1. Arguments, the input file, the TOOL block and the values are checked **before any logon**; a problem gives status `REJECTED` (exit 2), a `result.json` with the problems and a ledger line.
+1. Arguments, the input file, the TOOL block, the values and `only` are checked **before any logon**; a problem gives status `REJECTED` (exit 2), a `result.json` with the problems and a ledger line.
 2. One run at a time: the lock folder `out\tool.lock` holds a file that the running process keeps open. A second call is `REJECTED`; a lock left by a run that was interrupted (window closed, process killed) is removed at once.
 3. Logon (as in a normal run), the language must be EN, then the system must be in `SYSTEMS`: otherwise `NOT RUN`, nothing is run.
 4. The tasks run as usual. Then `result.json`, the ledger line, `RESULT <path>`.
@@ -60,6 +63,7 @@ In the run folder `out\run_<time>\`, for every call, also a rejected one. Paths 
   "started": "", "finished": "", "engine": "rfc 0.4",
   "system": { "sid": "", "client": "", "user": "", "host": "" },
   "requested": { "<key>": "<value the caller set>" },
+  "selected": [ "<task the caller chose with only=; empty = the whole scenario>" ],
   "folder": "<absolute run folder>",
   "files": [ { "path": "run.json", "kind": "record | log | report" } ],
   "items": [ { "id": "<task>", "title": "", "status": "OK | FINDINGS | ERROR | NOT CHECKED", "text": "one sentence",

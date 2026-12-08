@@ -78,9 +78,10 @@ var TM = (function () {
     tm.json = json;
 
     // ---------- the input file: KEY=VALUE lines ----------
-    // Returns { values: { KEY: "text" }, callId: "", problems: [] }. Only ASCII, at most 100 lines of 256 characters, a repeated key is a problem.
+    // Returns { values: { KEY: "text" }, callId: "", only: [names], problems: [] }. Only ASCII, at most 100 lines of 256 characters, a repeated key is a problem.
+    // The reserved keys callId and only are not parameter values. only = a comma separated list of the tasks or steps to run (empty list = everything).
     tm.readInput = function (path) {
-        var r = { values: {}, callId: "", problems: [] }, text, lines, i, line, m, key, val, n = 0, j, code;
+        var r = { values: {}, callId: "", only: [], problems: [] }, text, lines, i, line, m, key, val, n = 0, j, code, onlySeen = false, names, seenName;
         if (path === "") { r.problems.push("/in:<file> is required in tool mode"); return r; }
         if (!fso.FileExists(path)) { r.problems.push("input file not found: " + path); return r; }
         if (fso.GetFile(path).Size > 65536) { r.problems.push("input file is larger than 64 KB"); return r; }
@@ -105,6 +106,22 @@ var TM = (function () {
                 if (r.callId !== "") { r.problems.push("callId is given twice"); } else { r.callId = val; }
                 continue;
             }
+            if (key === "only") {
+                if (onlySeen) { r.problems.push("only is given twice"); continue; }
+                onlySeen = true;
+                if (val === "") { r.problems.push("only is empty: leave the line out to run everything"); continue; }
+                names = val.split(",");
+                seenName = {};
+                for (j = 0; j < names.length; j++) {
+                    names[j] = names[j].replace(/^\s+|\s+$/g, "");
+                    if (names[j] === "") { r.problems.push("only has an empty entry"); continue; }
+                    if (!/^[A-Za-z0-9_.\-]{1,60}$/.test(names[j])) { r.problems.push("only: [" + names[j] + "] is not a valid name"); continue; }
+                    if (has(seenName, names[j])) { r.problems.push("only lists " + names[j] + " twice"); continue; }
+                    seenName[names[j]] = 1;
+                    r.only.push(names[j]);
+                }
+                continue;
+            }
             if (has(r.values, key)) { r.problems.push(key + " is given twice"); continue; }
             r.values[key] = val;
         }
@@ -114,9 +131,16 @@ var TM = (function () {
     };
 
     // ---------- the TOOL block ----------
-    // env: { kind: "rfc" | "gui", locked: [names the caller may never set], paramInfo: function (key) -> { found, ambiguous, type ("number" | "text" | "list"), systemSpecific } }
+    function inList(list, name) {
+        var i;
+        for (i = 0; i < list.length; i++) { if (list[i] === name) { return true; } }
+        return false;
+    }
+
+    // env: { kind: "rfc" | "gui", locked: [names the caller may never set], paramInfo: function (key) -> { found, ambiguous, type ("number" | "text" | "list"), systemSpecific },
+    //        names: [the tasks or steps of the scenario], selectable: function (name) -> "" or the reason the task or step cannot be run alone }
     tm.checkBlock = function (block, env) {
-        var p = [], i, j, e, info, seen = {}, last, re;
+        var p = [], i, j, e, info, seen = {}, last, noun = env.kind === "rfc" ? "task" : "step", seenSel = {}, why;
         if (!block || typeof block !== "object") { return ["content\\scenario.js has no TOOL block"]; }
         if (block.CONTRACT !== CONTRACT) { p.push("TOOL.CONTRACT must be " + CONTRACT); }
         if (typeof block.NAME !== "string" || !/^[a-z][a-z0-9_]{0,40}$/.test(block.NAME)) { p.push("TOOL.NAME must be lower case letters, digits and _ (up to 41 characters)"); }
@@ -128,6 +152,18 @@ var TM = (function () {
             else if (block.LOGON !== "per_call") { p.push("TOOL.LOGON must be \"per_call\""); }
         } else if (block.LOGON !== "open_session") { p.push("TOOL.LOGON must be \"open_session\""); }
         if (typeof block.PUBLISH_ID !== "undefined" && typeof block.PUBLISH_ID !== "string") { p.push("TOOL.PUBLISH_ID must be text"); }
+        if (typeof block.SELECT !== "undefined") {   // the tasks or steps the caller may choose to run alone
+            if (!isArray(block.SELECT) || block.SELECT.length === 0) { p.push("TOOL.SELECT must be a non-empty list of " + noun + " names (leave it out when the caller may run only the whole scenario)"); }
+            else {
+                for (i = 0; i < block.SELECT.length; i++) {
+                    if (typeof block.SELECT[i] !== "string" || !inList(env.names, block.SELECT[i])) { p.push("TOOL.SELECT lists [" + block.SELECT[i] + "], which is not a " + noun + " of the scenario"); continue; }
+                    if (has(seenSel, block.SELECT[i])) { p.push("TOOL.SELECT lists " + block.SELECT[i] + " twice"); continue; }
+                    seenSel[block.SELECT[i]] = 1;
+                    why = env.selectable(block.SELECT[i]);
+                    if (why !== "") { p.push("TOOL.SELECT: " + block.SELECT[i] + " cannot be run alone: " + why); }
+                }
+            }
+        }
         if (typeof block.EXPOSE !== "undefined" && !isArray(block.EXPOSE)) { p.push("TOOL.EXPOSE must be a list"); return p; }
         for (i = 0; block.EXPOSE && i < block.EXPOSE.length; i++) {
             e = block.EXPOSE[i];
@@ -146,7 +182,7 @@ var TM = (function () {
                 if (typeof e.MAX !== "undefined" && typeof e.MAX !== "number") { p.push(e.NAME + ": MAX must be a number"); }
             } else {
                 if (typeof e.PATTERN !== "string" || e.PATTERN === "") { p.push(e.NAME + " is a text parameter: it needs a PATTERN (without one it would accept any text)"); }
-                else { try { re = new RegExp(e.PATTERN); } catch (ex) { p.push(e.NAME + ": PATTERN is not a valid regular expression"); } }
+                else { try { new RegExp(e.PATTERN); } catch (ex) { p.push(e.NAME + ": PATTERN is not a valid regular expression"); } }
             }
             if (typeof e.REQUIRED !== "undefined" && typeof e.REQUIRED !== "boolean") { p.push(e.NAME + ": REQUIRED must be true or false"); }
         }
@@ -155,7 +191,7 @@ var TM = (function () {
 
     // The values of the input file against the EXPOSE rules. Returns a list of problems.
     tm.checkValues = function (block, values, env) {
-        var p = [], k, i, e, info, v, n, found;
+        var p = [], k, i, e, info, v, n;
         for (k in values) {
             if (!has(values, k)) { continue; }
             e = null;
@@ -175,6 +211,17 @@ var TM = (function () {
         for (i = 0; block.EXPOSE && i < block.EXPOSE.length; i++) {
             e = block.EXPOSE[i];
             if (e.REQUIRED === true && !has(values, e.NAME)) { p.push(e.NAME + " is required"); }
+        }
+        return p;
+    };
+
+    // Is the caller's list of tasks or steps (only) allowed by TOOL.SELECT? Returns a list of problems.
+    tm.checkOnly = function (block, only, env) {
+        var p = [], i, noun = env.kind === "rfc" ? "task" : "step";
+        if (only.length === 0) { return p; }
+        if (!isArray(block.SELECT)) { return ["this tool cannot run single " + noun + "s (its TOOL block has no SELECT): leave the only line out"]; }
+        for (i = 0; i < only.length; i++) {
+            if (!inList(block.SELECT, only[i])) { p.push(only[i] + " cannot be selected (allowed: " + block.SELECT.join(", ") + ")"); }
         }
         return p;
     };
@@ -215,9 +262,10 @@ var TM = (function () {
     }
 
     // ---------- the call ----------
-    // ctx: { kind, engine (version text), outDir, runDir, block, callId, inputPath, requested ({KEY: value} the caller set), say }
-    tm.begin = function (ctx) {
-        S = ctx;
+    // engine: what the runner tells tool mode about this call: { kind, version (text such as "rfc 0.4"), outDir, runDir, block, callId, inputPath,
+    //         requested ({KEY: value} the caller set), only ([names] the caller selected, [] = everything) }
+    tm.begin = function (engine) {
+        S = engine;
         S.startMs = new Date().getTime();
         S.started = stamp(new Date());
         S.locked = false;
@@ -272,9 +320,10 @@ var TM = (function () {
             summary: clip(data.summary || "", 400),
             started: S.started,
             finished: stamp(new Date()),
-            engine: S.engine,
+            engine: S.version,
             system: data.system || { sid: "", client: "", user: "", host: "" },
             requested: S.requested || {},
+            selected: S.only || [],
             folder: S.runDir,
             files: relFiles(data.files),
             items: data.items || [],
@@ -291,7 +340,7 @@ var TM = (function () {
         } catch (e1) { WScript.Echo("ERROR: result.json could not be written: " + (e1.message || e1.description)); }
         try {
             ensureFolder(S.outDir);
-            line = { time: res.finished, tool: res.tool, publishId: res.publishId, callId: res.callId, status: status, system: { sid: res.system.sid, client: res.system.client, user: res.system.user }, requested: res.requested, engine: res.engine, folder: res.folder, ms: new Date().getTime() - S.startMs, problems: res.problems };
+            line = { time: res.finished, tool: res.tool, publishId: res.publishId, callId: res.callId, status: status, system: { sid: res.system.sid, client: res.system.client, user: res.system.user }, requested: res.requested, selected: res.selected, engine: res.engine, folder: res.folder, ms: new Date().getTime() - S.startMs, problems: res.problems };
             f = fso.OpenTextFile(S.outDir + "\\tool_ledger.jsonl", 8, true, 0);
             f.WriteLine(json(line, false));
             f.Close();
