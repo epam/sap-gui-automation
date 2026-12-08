@@ -1,0 +1,116 @@
+{
+  "_comment": "Offline cases of tool mode (contract 1). Read by run_tests.ps1. 'input' = lines of the input file ('<a*300>' = the character a, 300 times); 'contains' = texts that must appear in the output (case does not matter); 'exit' = exit code of the runner. Nothing here touches SAP.",
+
+  "rfc": {
+    "engine": "skills/sap-rfc-automation/engine",
+    "fixture": "tests/fixtures/rfc",
+    "okInput": ["callId=t-ok", "tool_demo.DAYS=2", "tool_demo.HOURS=6", "tool_demo.LABEL=morning check"],
+    "normalValidate": { "exit": 0, "contains": ["OK:"] },
+
+    "validate": [
+      { "name": "ok", "input": ["callId=t-ok", "tool_demo.DAYS=2", "tool_demo.HOURS=6", "tool_demo.LABEL=morning check"], "exit": 0, "contains": ["are valid", "[tool call]"] },
+      { "name": "defaults only", "input": ["callId=t-def"], "exit": 0, "contains": ["are valid"] },
+      { "name": "comments and blank lines", "input": ["# a comment", "", "callId=t-c", "tool_demo.DAYS=3"], "exit": 0, "contains": ["are valid"] },
+      { "name": "unknown key", "input": ["callId=t", "tool_demo.FOO=1"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "system-specific key is locked", "input": ["callId=t", "tool_demo.OFFSET=0"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "unqualified key", "input": ["callId=t", "DAYS=2"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "above the maximum", "input": ["callId=t", "tool_demo.DAYS=99"], "exit": 2, "contains": ["is above the maximum 7"] },
+      { "name": "below the minimum", "input": ["callId=t", "tool_demo.HOURS=0"], "exit": 2, "contains": ["is below the minimum 1"] },
+      { "name": "not a number", "input": ["callId=t", "tool_demo.DAYS=abc"], "exit": 2, "contains": ["is not a number"] },
+      { "name": "pattern mismatch", "input": ["callId=t", "tool_demo.LABEL=x;y"], "exit": 2, "contains": ["does not match the pattern"] },
+      { "name": "empty text value", "input": ["callId=t", "tool_demo.LABEL="], "exit": 2, "contains": ["does not match the pattern"] },
+      { "name": "no callId", "input": ["tool_demo.DAYS=2"], "exit": 2, "contains": ["callId is required"] },
+      { "name": "bad callId", "input": ["callId=a b/c", "tool_demo.DAYS=2"], "exit": 2, "contains": ["callId must be 1 to 64"] },
+      { "name": "callId given twice", "input": ["callId=a", "callId=b"], "exit": 2, "contains": ["callId is given twice"] },
+      { "name": "key given twice", "input": ["callId=t", "tool_demo.DAYS=2", "tool_demo.DAYS=3"], "exit": 2, "contains": ["is given twice"] },
+      { "name": "line is not KEY=VALUE", "input": ["callId=t", "this is not a key value line"], "exit": 2, "contains": ["is not KEY=VALUE"] },
+      { "name": "value longer than 256", "input": ["callId=t", "tool_demo.LABEL=<a*300>"], "exit": 2, "contains": ["longer than 256"] }
+    ],
+
+    "options": [
+      { "name": "KEY=VALUE on the command line", "args": ["/tool", "/validate", "{in}", "tool_demo.DAYS=2"], "exit": 2, "contains": ["KEY=VALUE"] },
+      { "name": "/raw in tool mode", "args": ["/tool", "/raw", "/validate", "{in}"], "exit": 2, "contains": ["not accepted in tool mode"] },
+      { "name": "/system in tool mode", "args": ["/tool", "/system:x", "/validate", "{in}"], "exit": 2, "contains": ["not accepted in tool mode"] },
+      { "name": "task name in tool mode", "args": ["/tool", "/validate", "{in}", "tool_demo"], "exit": 2, "contains": ["task names"] },
+      { "name": "/in without /tool", "args": ["/validate", "{in}"], "exit": 2, "contains": ["needs /tool"] },
+      { "name": "/tool without /in", "args": ["/tool", "/validate"], "exit": 2, "contains": ["/in:<file> is required"] },
+      { "name": "input file does not exist", "args": ["/tool", "/validate", "/in:does_not_exist.txt"], "exit": 2, "contains": ["input file not found"] }
+    ],
+
+    "blocks": [
+      { "name": "LOGON host is reserved", "replace": ["LOGON: \"per_call\"", "LOGON: \"host\""], "exit": 2, "contains": ["is reserved"] },
+      { "name": "LOGON of the other engine", "replace": ["LOGON: \"per_call\"", "LOGON: \"open_session\""], "exit": 2, "contains": ["TOOL.LOGON must be"] },
+      { "name": "MODE change is not supported", "replace": ["MODE: \"read\"", "MODE: \"change\""], "exit": 2, "contains": ["TOOL.MODE must be"] },
+      { "name": "no SYSTEMS", "replace": ["SYSTEMS: [\"DEV\"],", ""], "exit": 2, "contains": ["TOOL.SYSTEMS must list"] },
+      { "name": "bad system id", "replace": ["SYSTEMS: [\"DEV\"]", "SYSTEMS: [\"dev\"]"], "exit": 2, "contains": ["must look like"] },
+      { "name": "contract 2", "replace": ["CONTRACT: 1", "CONTRACT: 2"], "exit": 2, "contains": ["TOOL.CONTRACT must be"] },
+      { "name": "system-specific parameter exposed", "replace": ["{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 },", "{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 }, { NAME: \"tool_demo.OFFSET\", MIN: 0, MAX: 5 },"], "exit": 2, "contains": ["is system-specific"] },
+      { "name": "unknown parameter exposed", "replace": ["{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 },", "{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 }, { NAME: \"tool_demo.NOPE\", MIN: 0, MAX: 5 },"], "exit": 2, "contains": ["is not a parameter of the"] },
+      { "name": "text parameter without PATTERN", "replace": ["{ NAME: \"tool_demo.LABEL\", PATTERN: \"^[A-Za-z0-9 _-]{1,20}$\" }", "{ NAME: \"tool_demo.LABEL\" }"], "exit": 2, "contains": ["needs a PATTERN"] },
+      { "name": "invalid PATTERN", "replace": ["PATTERN: \"^[A-Za-z0-9 _-]{1,20}$\"", "PATTERN: \"[a-\""], "exit": 2, "contains": ["not a valid regular expression"] },
+      { "name": "parameter exposed twice", "replace": ["{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 },", "{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 }, { NAME: \"tool_demo.DAYS\" },"], "exit": 2, "contains": ["twice"] },
+      { "name": "no TOOL block", "replace": ["TOOL: {", "TOOLX: {"], "exit": 2, "contains": ["has no TOOL block"] }
+    ],
+
+    "rejectedRuns": [
+      { "name": "value out of range", "input": ["callId=r-1", "tool_demo.DAYS=99"], "status": "REJECTED", "contains": ["is above the maximum 7"] },
+      { "name": "pattern mismatch", "input": ["callId=r-2", "tool_demo.LABEL=x;y"], "status": "REJECTED", "contains": ["does not match the pattern"] },
+      { "name": "same call again in the same second", "input": ["callId=r-3", "tool_demo.DAYS=99"], "status": "REJECTED", "contains": ["is above the maximum 7"] }
+    ]
+  },
+
+  "gui": {
+    "engine": "skills/sap-gui-automation/engine",
+    "fixture": "tests/fixtures/gui",
+    "okInput": ["callId=g-ok", "DATE_FROM=@today-3", "DAYS=2"],
+    "normalValidate": { "exit": 0, "contains": ["VALIDATE:"] },
+
+    "validate": [
+      { "name": "ok", "input": ["callId=g-ok", "DATE_FROM=@today-3", "DAYS=2"], "exit": 0, "contains": ["are valid", "[tool call]"] },
+      { "name": "defaults only", "input": ["callId=g-def"], "exit": 0, "contains": ["are valid"] },
+      { "name": "unknown key", "input": ["callId=g", "NOPE=1"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "technical key TRANSACTION is locked", "input": ["callId=g", "TRANSACTION=/nsu01"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "list parameter is not exposed", "input": ["callId=g", "NAMES=a,b"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "system-specific (CHANGE_ME) parameter is not exposed", "input": ["callId=g", "SYSTEM_VALUE=x"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "step-qualified key does not exist", "input": ["callId=g", "demo_a.DATE_FROM=@today"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "pattern mismatch", "input": ["callId=g", "DATE_FROM=01.01.2026"], "exit": 2, "contains": ["does not match the pattern"] },
+      { "name": "above the maximum", "input": ["callId=g", "DAYS=99"], "exit": 2, "contains": ["is above the maximum 7"] },
+      { "name": "not a number", "input": ["callId=g", "DAYS=abc"], "exit": 2, "contains": ["is not a number"] },
+      { "name": "no callId", "input": ["DAYS=2"], "exit": 2, "contains": ["callId is required"] },
+      { "name": "bad callId", "input": ["callId=a b/c"], "exit": 2, "contains": ["callId must be 1 to 64"] },
+      { "name": "key given twice", "input": ["callId=g", "DAYS=2", "DAYS=3"], "exit": 2, "contains": ["is given twice"] },
+      { "name": "line is not KEY=VALUE", "input": ["callId=g", "this is not a key value line"], "exit": 2, "contains": ["is not KEY=VALUE"] },
+      { "name": "value longer than 256", "input": ["callId=g", "DATE_FROM=<a*300>"], "exit": 2, "contains": ["longer than 256"] }
+    ],
+
+    "options": [
+      { "name": "KEY=VALUE on the command line", "args": ["/tool", "/validate", "{in}", "DAYS=2"], "exit": 2, "contains": ["KEY=VALUE"] },
+      { "name": "/content in tool mode", "args": ["/tool", "/validate", "{in}", "/content:x"], "exit": 2, "contains": ["not accepted in tool mode"] },
+      { "name": "/strict in tool mode", "args": ["/tool", "/validate", "{in}", "/strict"], "exit": 2, "contains": ["not accepted in tool mode"] },
+      { "name": "step name in tool mode", "args": ["/tool", "/validate", "{in}", "demo_a"], "exit": 2, "contains": ["step names"] },
+      { "name": "/in without /tool", "args": ["/validate", "{in}"], "exit": 2, "contains": ["needs /tool"] },
+      { "name": "/tool without /in", "args": ["/tool", "/validate"], "exit": 2, "contains": ["/in:<file> is required"] },
+      { "name": "input file does not exist", "args": ["/tool", "/validate", "/in:does_not_exist.txt"], "exit": 2, "contains": ["input file not found"] }
+    ],
+
+    "blocks": [
+      { "name": "LOGON of the other engine", "replace": ["LOGON: \"open_session\"", "LOGON: \"per_call\""], "exit": 2, "contains": ["TOOL.LOGON must be"] },
+      { "name": "MODE change is not supported", "replace": ["MODE: \"read\"", "MODE: \"change\""], "exit": 2, "contains": ["TOOL.MODE must be"] },
+      { "name": "no SYSTEMS", "replace": ["SYSTEMS: [\"DEV\"],", ""], "exit": 2, "contains": ["TOOL.SYSTEMS must list"] },
+      { "name": "bad system id", "replace": ["SYSTEMS: [\"DEV\"]", "SYSTEMS: [\"dev\"]"], "exit": 2, "contains": ["must look like"] },
+      { "name": "contract 2", "replace": ["CONTRACT: 1", "CONTRACT: 2"], "exit": 2, "contains": ["TOOL.CONTRACT must be"] },
+      { "name": "technical parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"TRANSACTION\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is locked"] },
+      { "name": "list parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"NAMES\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is a list"] },
+      { "name": "system-specific (CHANGE_ME) parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"SYSTEM_VALUE\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is system-specific"] },
+      { "name": "text parameter without PATTERN", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"DATE_FROM\" },"], "exit": 2, "contains": ["needs a PATTERN"] },
+      { "name": "unknown parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"NOPE\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is not a parameter of the"] },
+      { "name": "no TOOL block", "replace": ["TOOL: {", "TOOLX: {"], "exit": 2, "contains": ["has no TOOL block"] }
+    ],
+
+    "rejectedRuns": [
+      { "name": "pattern mismatch", "input": ["callId=r-1", "DATE_FROM=01.01.2026"], "status": "REJECTED", "contains": ["does not match the pattern"] },
+      { "name": "value out of range", "input": ["callId=r-2", "DAYS=99"], "status": "REJECTED", "contains": ["is above the maximum 7"] },
+      { "name": "same call again in the same second", "input": ["callId=r-3", "DAYS=99"], "status": "REJECTED", "contains": ["is above the maximum 7"] }
+    ]
+  }
+}
