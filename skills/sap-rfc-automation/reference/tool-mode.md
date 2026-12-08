@@ -42,7 +42,7 @@ In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
 | `SELECT` | optional: the tasks the caller may choose to run alone with `only=`; each must be a task of the scenario. Without `SELECT` the caller can run only the whole scenario |
 | `PUBLISH_ID` | text written by the publisher; copied to the result and the ledger |
 
-Ignored by the engine, for the generators and the adapter text: `FOR_AI`, `EXPECTED_SECONDS`, `MEANING`, `ITEM_NOTES`, housekeeping thresholds.
+Ignored by the engine, read by the tool builder for the descriptions the AI sees: `FOR_AI` (what the tool answers), `EXPECTED_SECONDS`, `MEANING` (a field of each `EXPOSE` entry: what the parameter is, unit, default) and `ITEM_NOTES` (`{ "<task>": "what it answers, assumption or limit" }`).
 
 ## What happens, in order
 

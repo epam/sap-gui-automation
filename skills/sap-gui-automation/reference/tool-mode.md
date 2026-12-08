@@ -42,7 +42,7 @@ In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
 | `SELECT` | optional: the steps the caller may choose to run alone with `only=`. A step can be listed only when nothing ties it to its neighbours: no `input` from an earlier step, no pre-check (it judges the screen the previous step left), and a `TRANSACTION` that is not empty (an empty one continues on the previous screen). The engine refuses a TOOL block that lists another step. Without `SELECT` the caller can run only the whole scenario |
 | `PUBLISH_ID` | text written by the publisher; copied to the result and the ledger |
 
-Ignored by the engine, for the generators and the adapter text: `FOR_AI`, `EXPECTED_SECONDS`, `MEANING`, `ITEM_NOTES`, housekeeping thresholds.
+Ignored by the engine, read by the tool builder for the descriptions the AI sees: `FOR_AI` (what the tool answers), `EXPECTED_SECONDS`, `MEANING` (a field of each `EXPOSE` entry: what the parameter is, unit, default) and `ITEM_NOTES` (`{ "<step>": "what it answers, assumption or limit" }`).
 
 ## What happens, in order
 

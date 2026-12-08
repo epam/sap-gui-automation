@@ -58,9 +58,11 @@ var SCENARIO = {
     //     SELECT: ["{{STEP}}"],   // optional: the steps the caller may run alone (only=...); only independent steps
     //     SCREENSHOTS: false,
     //     EXPOSE: [
-    //         { NAME: "{{DATE_FROM}}", PATTERN: "^@today(-[0-9]{1,2})?$" }
+    //         { NAME: "{{DATE_FROM}}", PATTERN: "^@today(-[0-9]{1,2})?$", MEANING: "{{what it is, format, default}}" }
     //     ],
+    //     // The next three are read by the tool builder, not by the engine: they are what the AI knows about the tool.
     //     FOR_AI: "{{what the tool answers and when to use it}}",
+    //     ITEM_NOTES: { "{{STEP}}": "{{what it answers, roughly how long, assumption or limit}}" },
     //     EXPECTED_SECONDS: 300
     // }
 };

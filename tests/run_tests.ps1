@@ -161,11 +161,20 @@ function Test-Builder {
         $projectScenario = [System.IO.File]::ReadAllText((Join-Path $proj "content\scenario.js"))
 
         $o = & powershell.exe @psArgs $pub -Project $proj -ToolsRoot $tools | Out-String
+        Check ($key + " builder: system parameters of an allowed system without the switch: refused, nothing published") (($LASTEXITCODE -eq 1) -and ($o -match "IncludeSystemParameters") -and -not (Test-Path (Join-Path $tools "fixture_tool"))) ($o.Trim())
+        $o = & powershell.exe @psArgs $pub -Project $proj -ToolsRoot $tools -IncludeSystemParameters | Out-String
         Check ($key + " builder: publishes a project") (($LASTEXITCODE -eq 0) -and ($o -match "PUBLISHED ")) ($o.Trim())
         $tool = Join-Path $tools "fixture_tool"
-        $missing = @("engine\runner.js", "content\scenario.js", "system_parameters\DEV\global.js", "in", "out", "tool_manifest.json", "publish_log.jsonl", "README.txt", "verify.ps1") | Where-Object { -not (Test-Path (Join-Path $tool $_)) }
+        $missing = @("engine\runner.js", "content\scenario.js", "system_parameters\DEV\global.js", "in", "out", "tool_manifest.json", "publish_log.jsonl", "README.txt", "verify.ps1", "mcp_server.ps1", "monitor.ps1", "mcp_tools.json") | Where-Object { -not (Test-Path (Join-Path $tool $_)) }
         Check ($key + " builder: the tool folder has its parts") (@($missing).Count -eq 0) ("missing: " + ($missing -join ", "))
         Check ($key + " builder: only the systems in TOOL.SYSTEMS are copied") ((Test-Path (Join-Path $tool "system_parameters\DEV")) -and -not (Test-Path (Join-Path $tool "system_parameters\PRD")))
+        $mcp = [System.IO.File]::ReadAllText((Join-Path $tool "mcp_tools.json")) | ConvertFrom-Json
+        Check ($key + " builder: mcp_tools.json defines the three tools with the exposed keys") (((@($mcp.tools | ForEach-Object { $_.name }) -join ",") -eq "fixture_tool,fixture_tool_result,fixture_tool_file") -and (@($mcp.tools[0].inputSchema.properties.PSObject.Properties).Count -ge 1) -and ($mcp.tools[0].inputSchema.additionalProperties -eq $false))
+        $manifestPaths = @((Get-Content (Join-Path $tool "tool_manifest.json") -Raw | ConvertFrom-Json).files | ForEach-Object { $_.path })
+        Check ($key + " builder: the adapter files are in the manifest") (($manifestPaths -contains "mcp_server.ps1") -and ($manifestPaths -contains "monitor.ps1") -and ($manifestPaths -contains "mcp_tools.json"))
+        $readmeText = [System.IO.File]::ReadAllText((Join-Path $tool "README.txt"))
+        Check ($key + " builder: README.txt has its lines and the client configuration") ((($readmeText -split "`r`n").Count -gt 20) -and ($readmeText -match '"mcpServers"') -and ($readmeText -match 'system_parameters\\DEV'))
+        Check ($key + " builder: the publish log names the system parameters carried") ((Get-Content (Join-Path $tool "publish_log.jsonl") -Raw) -match '"systemParameters":\s*\[?"DEV"')
         $manifest = Get-Content (Join-Path $tool "tool_manifest.json") -Raw | ConvertFrom-Json
         $publishedScenario = [System.IO.File]::ReadAllText((Join-Path $tool "content\scenario.js"))
         Check ($key + " builder: a new publish id is written into the published copy only") (($publishedScenario -match ('PUBLISH_ID: "' + $manifest.publishId + '"')) -and ($projectScenario -match 'PUBLISH_ID: "fixture-1"') -and ([System.IO.File]::ReadAllText((Join-Path $proj "content\scenario.js")) -ceq $projectScenario))
@@ -184,7 +193,7 @@ function Test-Builder {
 
         [System.IO.File]::WriteAllText((Join-Path $tool "out\keep.txt"), "x", [System.Text.Encoding]::ASCII)
         Start-Sleep -Seconds 1
-        $o = & powershell.exe @psArgs $pub -Project $proj -ToolsRoot $tools | Out-String
+        $o = & powershell.exe @psArgs $pub -Project $proj -ToolsRoot $tools -IncludeSystemParameters | Out-String
         Check ($key + " builder: publishing again keeps out\ and replaces the published folders") (($LASTEXITCODE -eq 0) -and (Test-Path (Join-Path $tool "out\keep.txt")) -and -not (Test-Path (Join-Path $tool "engine\extra.js")))
         Check ($key + " builder: one publish log line per publishing") (@(Get-Content (Join-Path $tool "publish_log.jsonl")).Count -eq 2)
         $v = & powershell.exe @psArgs (Join-Path $tool "verify.ps1") | Out-String
@@ -196,8 +205,16 @@ function Test-Builder {
         $o = & powershell.exe @psArgs $pub -Project $proj -ToolsRoot $tools2 | Out-String
         Check ($key + " builder: refuses when the engine rejects the TOOL block, publishes nothing") (($LASTEXITCODE -eq 1) -and ($o -match "rejects") -and -not (Test-Path (Join-Path $tools2 "fixture_tool"))) ($o.Trim())
         [System.IO.File]::WriteAllText((Join-Path $proj "content\scenario.js"), $projectScenario, [System.Text.Encoding]::ASCII)
-        $o = & powershell.exe @psArgs $pub -Project $proj -ToolsRoot $proj | Out-String
+        $o = & powershell.exe @psArgs $pub -Project $proj -ToolsRoot $proj -IncludeSystemParameters | Out-String
         Check ($key + " builder: refuses a tools root that overlaps the project") (($LASTEXITCODE -eq 1) -and ($o -match "separate folders")) ($o.Trim())
+
+        # A tool without system parameters (the normal case): only a folder of a system the tool may not run on exists, then none at all.
+        Remove-Item (Join-Path $proj "system_parameters\DEV") -Recurse -Force
+        $tools3 = Join-Path $base "tools3"
+        $o = & powershell.exe @psArgs $pub -Project $proj -ToolsRoot $tools3 | Out-String
+        Check ($key + " builder: a folder only for a system that is not allowed does not stop publishing and is not copied") (($LASTEXITCODE -eq 0) -and -not (Test-Path (Join-Path $tools3 "fixture_tool\system_parameters"))) ($o.Trim())
+        Check ($key + " builder: the README says the tool carries no system-specific values") ([System.IO.File]::ReadAllText((Join-Path $tools3 "fixture_tool\README.txt")) -match "carries no system-specific values")
+        Check ($key + " builder: no export file is left in the temp folder") (@(Get-ChildItem ([System.IO.Path]::GetTempPath()) -Filter "publish_block_*" -ErrorAction SilentlyContinue).Count -eq 0)
     }
 }
 
