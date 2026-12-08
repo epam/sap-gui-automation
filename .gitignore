@@ -1,0 +1,6 @@
+# results of runs contain system data
+out/
+# local files
+*.tmp
+*.log
+Thumbs.db

@@ -23,7 +23,7 @@ Typical uses: read-only checks and extractions (short dumps, system log, qRFC qu
 
 ## Quick start
 
-1. Use it as a skill: keep this folder as `.claude\skills\sap-rfc-automation` and ask Claude Code for a task ("check short dumps and the system log on my sandbox"). Claude finds the function modules with the design session, writes the task and runs it with you.
+1. Use it as a skill: copy this folder (`skills\sap-rfc-automation` of the repository) to `.claude\skills\sap-rfc-automation` and ask Claude Code for a task ("check short dumps and the system log on my sandbox"). Claude finds the function modules with the design session, writes the task and runs it with you.
 2. Use it as a tool without Claude: create a project folder, copy `engine\` and `templates\run.cmd` into it, put tasks in `content\<task>\` (`task.js` and `run.js`, see `examples\content\`), then
    - `cscript //nologo engine\runner.js /validate` checks content and parameters without touching SAP,
    - `run.cmd` runs everything in a console window with live progress (`/raw` also saves the raw answers of every call).

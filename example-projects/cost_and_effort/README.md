@@ -2,7 +2,7 @@
 
 > **These are AI-generated estimations, but they are based on real statistics.** Claude Code collected the figures of the research from CodeMie analytics and calculated the estimates with a simple model whose assumptions are stated below. The research figures are measured; the estimates are not measurements. Read "How far to trust these numbers" before quoting any figure, and "How exactly this was calculated" at the bottom to check every number.
 
-This folder answers three questions for a team that wants to use the [sap-gui-automation skill](https://git.epam.com/aliaksandr_salenka/sap-gui-automation): **what did the research that produced the skill cost**, **what does it cost a user to record and test a script with the finished skill**, and **what does it cost to adjust the engine for a specific bug**.
+This folder answers three questions for a team that wants to use the [sap-gui-automation skill](../../skills/sap-gui-automation): **what did the research that produced the skill cost**, **what does it cost a user to record and test a script with the finished skill**, and **what does it cost to adjust the engine for a specific bug**.
 
 ## 1. The research in steps
 
