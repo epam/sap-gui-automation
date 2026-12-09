@@ -36,7 +36,7 @@ Every step stays on the PC of the team. The folders can be copied to another PC 
 | [`sap-rfc-automation`](skills/sap-rfc-automation) | Tasks and a scenario that read data through function modules: short dumps, system log, qRFC queues, other logs, with a trace of every call, an HTML report and a machine-readable run record | RFC, called from the SAP GUI COM controls | Read-only for now; the function modules must exist on the system (the skill finds them) |
 | [`sap-tool-builder`](skills/sap-tool-builder) | A **tool folder for an AI client** from a project of either skill above: the project plus its own small local MCP server | MCP over stdio, started by the AI client | Read-only; script first, tool after; Windows, 64-bit |
 
-The first two need Windows, SAP GUI installed, an English logon and an interactive logon (no credentials are stored). None of them is a tool for complex orchestration, scheduling or comparing systems. Each skill folder has its own README with the details.
+All three run locally on Windows and need nothing installed beyond SAP GUI. The two automation skills need an English logon and an interactive logon (no credentials are stored). The tool builder needs a project built with one of them, Windows PowerShell 5.1 and an MCP client that can start a local server. None of them is for complex orchestration, scheduling or comparing systems. Each skill folder has its own README with the details.
 
 ## Using the tools with an AI client (MCP)
 
