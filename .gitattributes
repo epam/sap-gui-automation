@@ -1,0 +1,3 @@
+# Published tool folders (the MCP examples) are checked by SHA-256 hashes of their files: keep the bytes as they are.
+example-projects/system_check_rfc_mcp/basis_checks/** -text
+example-projects/system_health_check_mcp/system_check/** -text

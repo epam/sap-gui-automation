@@ -1,0 +1,14 @@
+# .gitignore for a project that is shared through git. Review it with the user before the first commit.
+
+# Evidence: screenshots, screen dumps, effective configs and logs contain system data.
+out/
+
+# Recordings may name objects of the system they were recorded on. Remove this line only if the user agrees to share them.
+recordings/
+
+# Real systems' parameters (hosts, users, texts). Only the TEMPLATE folder is shared.
+system_parameters/*
+!system_parameters/TEMPLATE/
+
+# The customer's input list (CSV, mail, notes): name the files here, for example
+# checklist.csv

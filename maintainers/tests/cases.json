@@ -1,0 +1,203 @@
+{
+  "_comment": "Offline cases of tool mode (contract 1). Read by run_tests.ps1. 'input' = lines of the input file ('<a*300>' = the character a, 300 times); 'contains' / 'notContains' = texts that must / must not appear in the output (case does not matter); 'exit' = exit code of the runner. A block case may carry its own 'input' (otherwise okInput is used). Nothing here touches SAP.",
+
+  "pin": [
+    { "name": "no confirm: refused, the system is named", "confirm": "", "live": "DEV/100/TESTER", "contains": "not confirmed" },
+    { "name": "the confirmed system: allowed", "confirm": "DEV/100/TESTER", "live": "DEV/100/TESTER", "contains": "" },
+    { "name": "another system: refused", "confirm": "DEV/100/TESTER", "live": "PRD/100/TESTER", "contains": "the system changed" },
+    { "name": "another client: refused", "confirm": "DEV/100/TESTER", "live": "DEV/200/TESTER", "contains": "the system changed" },
+    { "name": "another user: refused", "confirm": "DEV/100/TESTER", "live": "DEV/100/OTHER", "contains": "the system changed" }
+  ],
+
+  "rfc": {
+    "engine": "skills/sap-rfc-automation/engine",
+    "fixture": "maintainers/tests/fixtures/rfc",
+    "okInput": ["callId=t-ok", "tool_demo.DAYS=2", "tool_demo.HOURS=6", "tool_demo.LABEL=morning check"],
+    "normalValidate": { "exit": 0, "contains": ["OK:"] },
+    "realRuns": [
+      { "name": "identify reports the system and runs nothing", "input": ["callId=s1", "identify=true"], "status": "IDENTIFIED", "contains": ["system DEV, client 100, user TESTER"], "logon": true },
+      { "name": "a confirmed run of both tasks", "input": ["callId=s2", "confirm=DEV/100/TESTER", "tool_demo.DAYS=2"], "status": "OK", "contains": ["2 OK", "2 task(s)"], "logon": true },
+      { "name": "only: one task", "input": ["callId=s3", "confirm=DEV/100/TESTER", "only=tool_second"], "status": "OK", "contains": ["selected: tool_second"], "notContains": ["2 task(s)"], "logon": true },
+      { "name": "a value out of range is rejected before any logon", "input": ["callId=s4", "confirm=DEV/100/TESTER", "tool_demo.DAYS=99"], "status": "REJECTED", "contains": ["is above the maximum 7"], "logon": false },
+      { "name": "no confirmation: NOT RUN, the system is named", "input": ["callId=s5", "tool_demo.DAYS=2"], "status": "NOT RUN", "contains": ["not confirmed", "system DEV, client 100, user TESTER"], "logon": true },
+      { "name": "another system than the confirmed one: NOT RUN", "input": ["callId=s6", "confirm=PRD/100/TESTER"], "status": "NOT RUN", "contains": ["the system changed"], "logon": true },
+      { "name": "a normal run after the refusals", "input": ["callId=s7", "confirm=DEV/100/TESTER", "only=tool_demo", "tool_demo.HOURS=6"], "status": "OK", "contains": ["1 OK"], "logon": true }
+    ],
+    "perItem": {
+      "replace": ["SELECT: [\"tool_demo\", \"tool_second\"],", "SELECT: [\"tool_demo\", \"tool_second\"], AS_TOOLS: \"per_item\","],
+      "tools": ["fixture_tool_connect", "fixture_tool_confirm", "fixture_tool_tool_demo", "fixture_tool_tool_second", "fixture_tool_result", "fixture_tool_file", "fixture_tool_close"],
+      "keys": { "fixture_tool_tool_demo": "tool_demo.DAYS,tool_demo.HOURS,tool_demo.LABEL", "fixture_tool_tool_second": "" },
+      "only": { "fixture_tool_tool_demo": "tool_demo", "fixture_tool_tool_second": "tool_second" }
+    },
+
+    "validate": [
+      { "name": "ok", "input": ["callId=t-ok", "tool_demo.DAYS=2", "tool_demo.HOURS=6", "tool_demo.LABEL=morning check"], "exit": 0, "contains": ["are valid", "[tool call]"] },
+      { "name": "defaults only", "input": ["callId=t-def"], "exit": 0, "contains": ["are valid"] },
+      { "name": "comments and blank lines", "input": ["# a comment", "", "callId=t-c", "tool_demo.DAYS=3"], "exit": 0, "contains": ["are valid"] },
+      { "name": "unknown key", "input": ["callId=t", "tool_demo.FOO=1"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "system-specific key is locked", "input": ["callId=t", "tool_demo.OFFSET=0"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "unqualified key", "input": ["callId=t", "DAYS=2"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "above the maximum", "input": ["callId=t", "tool_demo.DAYS=99"], "exit": 2, "contains": ["is above the maximum 7"] },
+      { "name": "below the minimum", "input": ["callId=t", "tool_demo.HOURS=0"], "exit": 2, "contains": ["is below the minimum 1"] },
+      { "name": "not a number", "input": ["callId=t", "tool_demo.DAYS=abc"], "exit": 2, "contains": ["is not a number"] },
+      { "name": "pattern mismatch", "input": ["callId=t", "tool_demo.LABEL=x;y"], "exit": 2, "contains": ["does not match the pattern"] },
+      { "name": "empty text value", "input": ["callId=t", "tool_demo.LABEL="], "exit": 2, "contains": ["does not match the pattern"] },
+      { "name": "no callId", "input": ["tool_demo.DAYS=2"], "exit": 2, "contains": ["callId is required"] },
+      { "name": "bad callId", "input": ["callId=a b/c", "tool_demo.DAYS=2"], "exit": 2, "contains": ["callId must be 1 to 64"] },
+      { "name": "callId given twice", "input": ["callId=a", "callId=b"], "exit": 2, "contains": ["callId is given twice"] },
+      { "name": "key given twice", "input": ["callId=t", "tool_demo.DAYS=2", "tool_demo.DAYS=3"], "exit": 2, "contains": ["is given twice"] },
+      { "name": "line is not KEY=VALUE", "input": ["callId=t", "this is not a key value line"], "exit": 2, "contains": ["is not KEY=VALUE"] },
+      { "name": "value longer than 256", "input": ["callId=t", "tool_demo.LABEL=<a*300>"], "exit": 2, "contains": ["longer than 256"] },
+      { "name": "only: one task", "input": ["callId=t", "only=tool_second"], "exit": 0, "contains": ["are valid", "1. tool_second"], "notContains": ["tool_demo"] },
+      { "name": "only: two tasks, the scenario order is kept", "input": ["callId=t", "only=tool_second, tool_demo"], "exit": 0, "contains": ["1. tool_demo", "2. tool_second"] },
+      { "name": "only: a task that is not in SELECT", "input": ["callId=t", "only=nosuch"], "exit": 2, "contains": ["nosuch cannot be selected"] },
+      { "name": "only given twice", "input": ["callId=t", "only=tool_demo", "only=tool_second"], "exit": 2, "contains": ["only is given twice"] },
+      { "name": "only is empty", "input": ["callId=t", "only="], "exit": 2, "contains": ["only is empty"] },
+      { "name": "only lists a name twice", "input": ["callId=t", "only=tool_demo,tool_demo"], "exit": 2, "contains": ["only lists tool_demo twice"] },
+      { "name": "only has an empty entry", "input": ["callId=t", "only=tool_demo,"], "exit": 2, "contains": ["only has an empty entry"] },
+      { "name": "only: not a valid name", "input": ["callId=t", "only=tool demo;x"], "exit": 2, "contains": ["is not a valid name"] },
+      { "name": "identify alone", "input": ["callId=t", "identify=true"], "exit": 0, "contains": ["are valid"] },
+      { "name": "identify with a value", "input": ["callId=t", "identify=true", "tool_demo.DAYS=2"], "exit": 2, "contains": ["identify asks for the system only"] },
+      { "name": "identify with only", "input": ["callId=t", "identify=true", "only=tool_demo"], "exit": 2, "contains": ["identify asks for the system only"] },
+      { "name": "identify with confirm", "input": ["callId=t", "identify=true", "confirm=DEV/100/TESTER"], "exit": 2, "contains": ["identify asks for the system only"] },
+      { "name": "identify must be true", "input": ["callId=t", "identify=yes"], "exit": 2, "contains": ["identify must be true"] },
+      { "name": "identify given twice", "input": ["callId=t", "identify=true", "identify=true"], "exit": 2, "contains": ["identify is given twice"] },
+      { "name": "confirm with a value", "input": ["callId=t", "confirm=DEV/100/TESTER", "tool_demo.DAYS=2"], "exit": 0, "contains": ["are valid"] },
+      { "name": "confirm in the wrong form", "input": ["callId=t", "confirm=dev/100"], "exit": 2, "contains": ["confirm must look like SID/CLIENT/USER"] },
+      { "name": "confirm given twice", "input": ["callId=t", "confirm=DEV/100/TESTER", "confirm=DEV/100/TESTER"], "exit": 2, "contains": ["confirm is given twice"] }
+    ],
+
+    "options": [
+      { "name": "KEY=VALUE on the command line", "args": ["/tool", "/validate", "{in}", "tool_demo.DAYS=2"], "exit": 2, "contains": ["KEY=VALUE"] },
+      { "name": "/raw in tool mode", "args": ["/tool", "/raw", "/validate", "{in}"], "exit": 2, "contains": ["not accepted in tool mode"] },
+      { "name": "/system in tool mode", "args": ["/tool", "/system:x", "/validate", "{in}"], "exit": 2, "contains": ["not accepted in tool mode"] },
+      { "name": "task name in tool mode", "args": ["/tool", "/validate", "{in}", "tool_demo"], "exit": 2, "contains": ["task names"] },
+      { "name": "/in without /tool", "args": ["/validate", "{in}"], "exit": 2, "contains": ["needs /tool"] },
+      { "name": "/tool without /in", "args": ["/tool", "/validate"], "exit": 2, "contains": ["/in:<file> is required"] },
+      { "name": "input file does not exist", "args": ["/tool", "/validate", "/in:does_not_exist.txt"], "exit": 2, "contains": ["input file not found"] },
+      { "name": "/serve needs /tool", "args": ["/serve"], "exit": 2, "contains": ["/serve (needs /tool)"] },
+      { "name": "/serve takes no /in", "args": ["/tool", "/serve", "{in}"], "exit": 2, "contains": ["no /in and no /validate"] },
+      { "name": "/serve takes no /validate", "args": ["/tool", "/serve", "/validate"], "exit": 2, "contains": ["no /in and no /validate"] },
+      { "name": "/parent is not an option any more", "args": ["/tool", "/serve", "/parent:1"], "exit": 2, "contains": ["unknown or not allowed option"] }
+    ],
+
+    "blocks": [
+      { "name": "LOGON of the other engine", "replace": ["LOGON: \"per_call\"", "LOGON: \"open_session\""], "exit": 2, "contains": ["TOOL.LOGON must be"] },
+      { "name": "MODE change is not supported", "replace": ["MODE: \"read\"", "MODE: \"change\""], "exit": 2, "contains": ["TOOL.MODE must be"] },
+      { "name": "no SYSTEMS", "replace": ["SYSTEMS: [\"DEV\"],", ""], "exit": 2, "contains": ["TOOL.SYSTEMS must list"] },
+      { "name": "bad system id", "replace": ["SYSTEMS: [\"DEV\"]", "SYSTEMS: [\"dev\"]"], "exit": 2, "contains": ["must look like"] },
+      { "name": "contract 2", "replace": ["CONTRACT: 1", "CONTRACT: 2"], "exit": 2, "contains": ["TOOL.CONTRACT must be"] },
+      { "name": "system-specific parameter exposed", "replace": ["{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 },", "{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 }, { NAME: \"tool_demo.OFFSET\", MIN: 0, MAX: 5 },"], "exit": 2, "contains": ["is system-specific"] },
+      { "name": "unknown parameter exposed", "replace": ["{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 },", "{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 }, { NAME: \"tool_demo.NOPE\", MIN: 0, MAX: 5 },"], "exit": 2, "contains": ["is not a parameter of the"] },
+      { "name": "text parameter without PATTERN", "replace": ["{ NAME: \"tool_demo.LABEL\", PATTERN: \"^[A-Za-z0-9 _-]{1,20}$\" }", "{ NAME: \"tool_demo.LABEL\" }"], "exit": 2, "contains": ["needs a PATTERN"] },
+      { "name": "invalid PATTERN", "replace": ["PATTERN: \"^[A-Za-z0-9 _-]{1,20}$\"", "PATTERN: \"[a-\""], "exit": 2, "contains": ["not a valid regular expression"] },
+      { "name": "parameter exposed twice", "replace": ["{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 },", "{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 }, { NAME: \"tool_demo.DAYS\" },"], "exit": 2, "contains": ["twice"] },
+      { "name": "no TOOL block", "replace": ["TOOL: {", "TOOLX: {"], "exit": 2, "contains": ["has no TOOL block"] },
+      { "name": "SELECT lists an unknown task", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"]", "SELECT: [\"tool_demo\", \"nosuch\"]"], "exit": 2, "contains": ["is not a task of the scenario"] },
+      { "name": "SELECT is empty", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"]", "SELECT: []"], "exit": 2, "contains": ["non-empty list"] },
+      { "name": "SELECT lists a task twice", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"]", "SELECT: [\"tool_demo\", \"tool_demo\"]"], "exit": 2, "contains": ["lists tool_demo twice"] },
+      { "name": "only without SELECT", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"],", ""], "input": ["callId=t", "only=tool_demo"], "exit": 2, "contains": ["cannot run single tasks"] },
+      { "name": "AS_TOOLS per_item is valid", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"],", "SELECT: [\"tool_demo\", \"tool_second\"], AS_TOOLS: \"per_item\","], "exit": 0, "contains": ["are valid"] },
+      { "name": "AS_TOOLS one is valid", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"],", "SELECT: [\"tool_demo\", \"tool_second\"], AS_TOOLS: \"one\","], "exit": 0, "contains": ["are valid"] },
+      { "name": "AS_TOOLS is neither one nor per_item", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"],", "SELECT: [\"tool_demo\", \"tool_second\"], AS_TOOLS: \"many\","], "exit": 2, "contains": ["TOOL.AS_TOOLS must be"] },
+      { "name": "AS_TOOLS per_item without SELECT", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"],", "AS_TOOLS: \"per_item\","], "exit": 2, "contains": ["needs SELECT"] },
+      { "name": "AS_TOOLS per_item: an exposed value of a task that is not in SELECT", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"],", "SELECT: [\"tool_second\"], AS_TOOLS: \"per_item\","], "exit": 2, "contains": ["belongs to one task"] },
+      { "name": "AS_TOOLS per_item: an exposed value without a task", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"],", "SELECT: [\"tool_demo\", \"tool_second\"], AS_TOOLS: \"per_item\",", "{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 },", "{ NAME: \"DAYS\", MIN: 1, MAX: 7 },"], "exit": 2, "contains": ["belongs to one task"] },
+      { "name": "AS_TOOLS per_item: a task that cannot run alone is not a tool (SELECT refuses it)", "replace": ["SELECT: [\"tool_demo\", \"tool_second\"],", "SELECT: [\"tool_demo\", \"nosuch\"], AS_TOOLS: \"per_item\","], "exit": 2, "contains": ["is not a task of the scenario"] }
+    ],
+
+    "rejectedRuns": [
+      { "name": "value out of range", "input": ["callId=r-1", "tool_demo.DAYS=99"], "status": "REJECTED", "contains": ["is above the maximum 7"] },
+      { "name": "pattern mismatch", "input": ["callId=r-2", "tool_demo.LABEL=x;y"], "status": "REJECTED", "contains": ["does not match the pattern"] },
+      { "name": "same call again in the same second", "input": ["callId=r-3", "tool_demo.DAYS=99"], "status": "REJECTED", "contains": ["is above the maximum 7"] },
+      { "name": "only: a task that cannot be selected", "input": ["callId=r-4", "only=nosuch"], "status": "REJECTED", "contains": ["cannot be selected"] }
+    ]
+  },
+
+  "gui": {
+    "engine": "skills/sap-gui-automation/engine",
+    "fixture": "maintainers/tests/fixtures/gui",
+    "okInput": ["callId=g-ok", "DATE_FROM=@today-3", "DAYS=2"],
+    "normalValidate": { "exit": 0, "contains": ["VALIDATE:"] },
+    "perItem": {
+      "replace": ["SELECT: [\"demo_a\", \"demo_b\"],", "SELECT: [\"demo_a\", \"demo_b\"], AS_TOOLS: \"per_item\",", "{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"demo_a.DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"DAYS\", MIN: 1, MAX: 7 }", "{ NAME: \"demo_b.DAYS\", MIN: 1, MAX: 7 }"],
+      "tools": ["fixture_tool_connect", "fixture_tool_confirm", "fixture_tool_demo_a", "fixture_tool_demo_b", "fixture_tool_result", "fixture_tool_file", "fixture_tool_close"],
+      "keys": { "fixture_tool_demo_a": "demo_a.DATE_FROM", "fixture_tool_demo_b": "demo_b.DAYS" },
+      "only": { "fixture_tool_demo_a": "demo_a", "fixture_tool_demo_b": "demo_b" }
+    },
+
+    "validate": [
+      { "name": "ok", "input": ["callId=g-ok", "DATE_FROM=@today-3", "DAYS=2"], "exit": 0, "contains": ["are valid", "[tool call]"] },
+      { "name": "defaults only", "input": ["callId=g-def"], "exit": 0, "contains": ["are valid"] },
+      { "name": "unknown key", "input": ["callId=g", "NOPE=1"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "technical key TRANSACTION is locked", "input": ["callId=g", "TRANSACTION=/nsu01"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "list parameter is not exposed", "input": ["callId=g", "NAMES=a,b"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "system-specific (CHANGE_ME) parameter is not exposed", "input": ["callId=g", "SYSTEM_VALUE=x"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "step-qualified key does not exist", "input": ["callId=g", "demo_a.DATE_FROM=@today"], "exit": 2, "contains": ["is not exposed by this tool"] },
+      { "name": "pattern mismatch", "input": ["callId=g", "DATE_FROM=01.01.2026"], "exit": 2, "contains": ["does not match the pattern"] },
+      { "name": "above the maximum", "input": ["callId=g", "DAYS=99"], "exit": 2, "contains": ["is above the maximum 7"] },
+      { "name": "not a number", "input": ["callId=g", "DAYS=abc"], "exit": 2, "contains": ["is not a number"] },
+      { "name": "no callId", "input": ["DAYS=2"], "exit": 2, "contains": ["callId is required"] },
+      { "name": "bad callId", "input": ["callId=a b/c"], "exit": 2, "contains": ["callId must be 1 to 64"] },
+      { "name": "key given twice", "input": ["callId=g", "DAYS=2", "DAYS=3"], "exit": 2, "contains": ["is given twice"] },
+      { "name": "line is not KEY=VALUE", "input": ["callId=g", "this is not a key value line"], "exit": 2, "contains": ["is not KEY=VALUE"] },
+      { "name": "value longer than 256", "input": ["callId=g", "DATE_FROM=<a*300>"], "exit": 2, "contains": ["longer than 256"] },
+      { "name": "only: one step", "input": ["callId=g", "only=demo_b"], "exit": 0, "contains": ["are valid", "#1 demo_b", "(1 steps)"], "notContains": ["demo_a"] },
+      { "name": "only: two steps, the scenario order is kept", "input": ["callId=g", "only=demo_b,demo_a"], "exit": 0, "contains": ["#1 demo_a", "#2 demo_b", "(2 steps)"] },
+      { "name": "only: a continuation step cannot be selected", "input": ["callId=g", "only=demo_c"], "exit": 2, "contains": ["demo_c cannot be selected"] },
+      { "name": "only: an unknown step", "input": ["callId=g", "only=nosuch"], "exit": 2, "contains": ["nosuch cannot be selected"] },
+      { "name": "only given twice", "input": ["callId=g", "only=demo_a", "only=demo_b"], "exit": 2, "contains": ["only is given twice"] },
+      { "name": "only is empty", "input": ["callId=g", "only="], "exit": 2, "contains": ["only is empty"] },
+      { "name": "only lists a name twice", "input": ["callId=g", "only=demo_a,demo_a"], "exit": 2, "contains": ["only lists demo_a twice"] },
+      { "name": "only has an empty entry", "input": ["callId=g", "only=demo_a,"], "exit": 2, "contains": ["only has an empty entry"] },
+      { "name": "only: not a valid name", "input": ["callId=g", "only=demo a;x"], "exit": 2, "contains": ["is not a valid name"] },
+      { "name": "identify alone", "input": ["callId=g", "identify=true"], "exit": 0, "contains": ["are valid"] },
+      { "name": "identify with a value", "input": ["callId=g", "identify=true", "DAYS=2"], "exit": 2, "contains": ["identify asks for the system only"] },
+      { "name": "identify must be true", "input": ["callId=g", "identify=yes"], "exit": 2, "contains": ["identify must be true"] },
+      { "name": "confirm with a value", "input": ["callId=g", "confirm=DEV/100/TESTER", "DAYS=2"], "exit": 0, "contains": ["are valid"] },
+      { "name": "confirm in the wrong form", "input": ["callId=g", "confirm=dev/100"], "exit": 2, "contains": ["confirm must look like SID/CLIENT/USER"] }
+    ],
+
+    "options": [
+      { "name": "KEY=VALUE on the command line", "args": ["/tool", "/validate", "{in}", "DAYS=2"], "exit": 2, "contains": ["KEY=VALUE"] },
+      { "name": "/content in tool mode", "args": ["/tool", "/validate", "{in}", "/content:x"], "exit": 2, "contains": ["not accepted in tool mode"] },
+      { "name": "/strict in tool mode", "args": ["/tool", "/validate", "{in}", "/strict"], "exit": 2, "contains": ["not accepted in tool mode"] },
+      { "name": "step name in tool mode", "args": ["/tool", "/validate", "{in}", "demo_a"], "exit": 2, "contains": ["step names"] },
+      { "name": "/in without /tool", "args": ["/validate", "{in}"], "exit": 2, "contains": ["needs /tool"] },
+      { "name": "/tool without /in", "args": ["/tool", "/validate"], "exit": 2, "contains": ["/in:<file> is required"] },
+      { "name": "input file does not exist", "args": ["/tool", "/validate", "/in:does_not_exist.txt"], "exit": 2, "contains": ["input file not found"] }
+    ],
+
+    "blocks": [
+      { "name": "LOGON of the other engine", "replace": ["LOGON: \"open_session\"", "LOGON: \"per_call\""], "exit": 2, "contains": ["TOOL.LOGON must be"] },
+      { "name": "MODE change is not supported", "replace": ["MODE: \"read\"", "MODE: \"change\""], "exit": 2, "contains": ["TOOL.MODE must be"] },
+      { "name": "no SYSTEMS", "replace": ["SYSTEMS: [\"DEV\"],", ""], "exit": 2, "contains": ["TOOL.SYSTEMS must list"] },
+      { "name": "bad system id", "replace": ["SYSTEMS: [\"DEV\"]", "SYSTEMS: [\"dev\"]"], "exit": 2, "contains": ["must look like"] },
+      { "name": "contract 2", "replace": ["CONTRACT: 1", "CONTRACT: 2"], "exit": 2, "contains": ["TOOL.CONTRACT must be"] },
+      { "name": "technical parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"TRANSACTION\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is locked"] },
+      { "name": "list parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"NAMES\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is a list"] },
+      { "name": "system-specific (CHANGE_ME) parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"SYSTEM_VALUE\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is system-specific"] },
+      { "name": "text parameter without PATTERN", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"DATE_FROM\" },"], "exit": 2, "contains": ["needs a PATTERN"] },
+      { "name": "unknown parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"NOPE\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is not a parameter of the"] },
+      { "name": "no TOOL block", "replace": ["TOOL: {", "TOOLX: {"], "exit": 2, "contains": ["has no TOOL block"] },
+      { "name": "SELECT lists a continuation step", "replace": ["SELECT: [\"demo_a\", \"demo_b\"]", "SELECT: [\"demo_a\", \"demo_b\", \"demo_c\"]"], "exit": 2, "contains": ["continues on the screen the previous step left"] },
+      { "name": "SELECT lists a step that takes a list", "replace": ["{ step: \"demo_b\", onError: \"continue\" }", "{ step: \"demo_b\", onError: \"continue\", input: { NAMES: \"demo_a.LIST\" } }"], "exit": 2, "contains": ["takes a list that an earlier step exported"] },
+      { "name": "SELECT lists an unknown step", "replace": ["SELECT: [\"demo_a\", \"demo_b\"]", "SELECT: [\"demo_a\", \"nosuch\"]"], "exit": 2, "contains": ["is not a step of the scenario"] },
+      { "name": "SELECT is empty", "replace": ["SELECT: [\"demo_a\", \"demo_b\"]", "SELECT: []"], "exit": 2, "contains": ["non-empty list"] },
+      { "name": "SELECT lists a step twice", "replace": ["SELECT: [\"demo_a\", \"demo_b\"]", "SELECT: [\"demo_a\", \"demo_a\"]"], "exit": 2, "contains": ["lists demo_a twice"] },
+      { "name": "only without SELECT", "replace": ["SELECT: [\"demo_a\", \"demo_b\"],", ""], "input": ["callId=g", "only=demo_b"], "exit": 2, "contains": ["cannot run single steps"] },
+      { "name": "AS_TOOLS per_item with step-qualified values is valid", "replace": ["SELECT: [\"demo_a\", \"demo_b\"],", "SELECT: [\"demo_a\", \"demo_b\"], AS_TOOLS: \"per_item\",", "{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"demo_a.DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"DAYS\", MIN: 1, MAX: 7 }", "{ NAME: \"demo_b.DAYS\", MIN: 1, MAX: 7 }"], "input": ["callId=g", "demo_a.DATE_FROM=@today-3", "demo_b.DAYS=2"], "exit": 0, "contains": ["are valid"] },
+      { "name": "AS_TOOLS is neither one nor per_item", "replace": ["SELECT: [\"demo_a\", \"demo_b\"],", "SELECT: [\"demo_a\", \"demo_b\"], AS_TOOLS: \"many\","], "exit": 2, "contains": ["TOOL.AS_TOOLS must be"] },
+      { "name": "AS_TOOLS per_item without SELECT", "replace": ["SELECT: [\"demo_a\", \"demo_b\"],", "AS_TOOLS: \"per_item\","], "exit": 2, "contains": ["needs SELECT"] },
+      { "name": "AS_TOOLS per_item: values written without a step", "replace": ["SELECT: [\"demo_a\", \"demo_b\"],", "SELECT: [\"demo_a\", \"demo_b\"], AS_TOOLS: \"per_item\","], "exit": 2, "contains": ["belongs to one step"] },
+      { "name": "AS_TOOLS per_item: a continuation step is not a tool (SELECT refuses it)", "replace": ["SELECT: [\"demo_a\", \"demo_b\"],", "SELECT: [\"demo_a\", \"demo_b\", \"demo_c\"], AS_TOOLS: \"per_item\","], "exit": 2, "contains": ["continues on the screen the previous step left"] }
+    ],
+
+    "rejectedRuns": [
+      { "name": "pattern mismatch", "input": ["callId=r-1", "DATE_FROM=01.01.2026"], "status": "REJECTED", "contains": ["does not match the pattern"] },
+      { "name": "value out of range", "input": ["callId=r-2", "DAYS=99"], "status": "REJECTED", "contains": ["is above the maximum 7"] },
+      { "name": "same call again in the same second", "input": ["callId=r-3", "DAYS=99"], "status": "REJECTED", "contains": ["is above the maximum 7"] },
+      { "name": "only: a step that cannot be selected", "input": ["callId=r-4", "only=demo_c"], "status": "REJECTED", "contains": ["cannot be selected"] }
+    ]
+  }
+}
