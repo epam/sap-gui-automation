@@ -1,7 +1,5 @@
 # SAP automation with AI coding assistants
 
-> **This repository is no longer maintained.** Development continues at **[github.com/epam/sap-gui-automation](https://github.com/epam/sap-gui-automation)**. Please use that repository for the latest version, issues and contributions.
-
 Skills that let an SAP team **generate its own set of small automation tools** for repeatable work: checks after a system copy, routine log checks, extraction of data, small configuration changes. The tools run **locally, directly on a Windows PC of the team**. There is no server to set up, no agent or software to roll out and nothing to install: SAP GUI, which the team already has, and Windows itself (Windows Script Host and PowerShell) are all they need. The team builds the tools, owns them and changes them at its own level.
 
 The skills bring the skeleton and the architecture, so what the assistant builds with you is structured the same way every time: a ready runner, templates, rules for parameters and checks, and evidence of every run (logs, screenshots, reports). You build a tool once on a sandbox system. After that it runs on your other systems with only the per-system settings changed, and the assistant is not needed to run it. If you want, the same tool can also be offered to an AI assistant over MCP (see below), still locally and still without installing anything.
