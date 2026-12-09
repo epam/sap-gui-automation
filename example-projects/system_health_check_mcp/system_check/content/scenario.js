@@ -37,7 +37,7 @@ var SCENARIO = {
         MODE: "read",
         SYSTEMS: ["DEV"],
         LOGON: "open_session",
-        PUBLISH_ID: "20261209-163042",
+        PUBLISH_ID: "20261209-175124",
         SCREENSHOTS: false,
         SELECT: ["sysinfo", "sm28", "st22", "sm21", "se80", "dbacockpit", "rz10", "rz10_opmodes", "sm63_modes", "sm13", "sm12", "smq1", "smq2", "sm58"],
         AS_TOOLS: "per_item",

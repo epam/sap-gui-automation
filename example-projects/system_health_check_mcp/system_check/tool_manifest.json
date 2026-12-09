@@ -1,8 +1,8 @@
 {
     "toolContract":  1,
     "tool":  "system_check",
-    "publishId":  "20261209-163042",
-    "published":  "2026-12-09 16:30:43",
+    "publishId":  "20261209-175124",
+    "published":  "2026-12-09 17:51:24",
     "kind":  "gui",
     "files":  [
                   {
@@ -19,7 +19,7 @@
                   },
                   {
                       "path":  "engine\\lib\\tool.js",
-                      "sha256":  "D211599030B0182060EA6D6B5AFA4B43D9F1DE4145B831ECC20E31E7BC6040E6"
+                      "sha256":  "62570D59DD9F8E59AD98921BFDE2696BFDFBD1800F4A720F457894394CED349D"
                   },
                   {
                       "path":  "content\\report.js",
@@ -27,7 +27,7 @@
                   },
                   {
                       "path":  "content\\scenario.js",
-                      "sha256":  "3787B5ED6C8E7175A2BCD489DC5E0C5B973E9BF05099FBCA487B0181B187B3AF"
+                      "sha256":  "85E82E21BDF58AE8C21BE284121C7F72E3BEBF361FC7B7FB14837F95A9BDAB92"
                   },
                   {
                       "path":  "content\\dbacockpit\\check.js",
@@ -195,7 +195,7 @@
                   },
                   {
                       "path":  "mcp_tools.json",
-                      "sha256":  "022C96D443C818049252D6D5625C02BDFAB9B719594A4E27A2CCA13AFE4DD011"
+                      "sha256":  "5E166420572E6F6291F13606FA576C40A2AA763185528F0F2895B9ECBA49AAAE"
                   }
               ]
 }

@@ -1,4 +1,4 @@
-Tool system_check (gui engine), published 2026-12-09 16:30:43, publish id 20261209-163042
+Tool system_check (gui engine), published 2026-12-09 17:51:25, publish id 20261209-175124
 
 This folder is a published SAP automation tool. It runs without any AI: a program writes an input file into in\ and starts
   cscript //nologo engine\runner.js /tool /in:<input file>

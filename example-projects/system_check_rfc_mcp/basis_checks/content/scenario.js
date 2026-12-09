@@ -24,7 +24,7 @@ var SCENARIO = {
         MODE: "read",
         SYSTEMS: ["DEV"],
         LOGON: "per_call",
-        PUBLISH_ID: "20261209-163039",
+        PUBLISH_ID: "20261209-175121",
         SELECT: ["st22_dumps", "sm21_syslog", "smq1_outbound", "smq2_inbound"],
         AS_TOOLS: "per_item",
         EXPOSE: [
