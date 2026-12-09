@@ -424,7 +424,7 @@ function buildLayers(name, sc, stepParams, inputLayers) {
         if (values) { layers.push({ source: "system scenario.js", values: values }); }
     }
     if (inputLayers) { for (i = 0; i < inputLayers.length; i++) { layers.push(inputLayers[i]); } }
-    layers.push({ source: ARGS.tool ? "tool call" : "command line", values: ARGS.cli });
+    layers.push({ source: ARGS.tool ? "tool call" : "command line", values: ARGS.tool ? toolValuesOf(name) : ARGS.cli });
     return layers;
 }
 
@@ -1234,19 +1234,33 @@ function toolSystemKey(step, key) {
 }
 
 // What the engine knows about a key of the caller: a parameter of the config.js of the steps of the scenario.
+// NAME reaches every step that has it; <step>.NAME reaches that step only.
 function toolParamInfo(key) {
-    var r = { found: false, ambiguous: false, type: "", systemSpecific: false }, i, base, sample, type;
+    var r = { found: false, ambiguous: false, type: "", systemSpecific: false }, i, base, sample, type, dot = key.lastIndexOf("."), only = dot < 0 ? "" : key.substring(0, dot), name = key.substring(dot + 1);
     for (i = 0; i < TOOL_STEP_NAMES.length; i++) {
+        if (only !== "" && TOOL_STEP_NAMES[i] !== only) { continue; }
         try { base = loadConfig(CONTENT_DIR + "\\" + TOOL_STEP_NAMES[i] + "\\config.js"); } catch (e) { continue; }
-        if (!CK.has(base, key)) { continue; }
-        sample = base[key];
+        if (!CK.has(base, name)) { continue; }
+        sample = base[name];
         type = CK.isArray(sample) ? "list" : (typeof sample === "number" ? "number" : "text");
         if (r.found && r.type !== type) { r.ambiguous = true; }
         r.found = true;
         r.type = type;
-        if (String(sample) === "CHANGE_ME" || toolSystemKey(TOOL_STEP_NAMES[i], key)) { r.systemSpecific = true; }
+        if (String(sample) === "CHANGE_ME" || toolSystemKey(TOOL_STEP_NAMES[i], name)) { r.systemSpecific = true; }
     }
     return r;
+}
+
+// The caller's values for one step: NAME for every step, <step>.NAME for that step only (written to the step as NAME).
+function toolValuesOf(step) {
+    var values = {}, key, dot;
+    for (key in ARGS.cli) {
+        if (!CK.has(ARGS.cli, key)) { continue; }
+        dot = key.lastIndexOf(".");
+        if (dot < 0) { values[key] = ARGS.cli[key]; }
+        else if (key.substring(0, dot) === step) { values[key.substring(dot + 1)] = ARGS.cli[key]; }
+    }
+    return values;
 }
 
 function toolReject(status, problems) {
@@ -1256,7 +1270,7 @@ function toolReject(status, problems) {
 
 // Validation of the call, the lock and the system check. Quits with the result when the call is not accepted.
 function toolStart() {
-    var sc = null, i, list, who, lock, shown = [], k, guiProblem;
+    var sc = null, i, list, who, lock, shown = [], k, guiProblem, pinProblem;
     if (fso.FileExists(SCENARIO_FILE)) {
         try { sc = loadScenario(SCENARIO_FILE); } catch (e) { TOOL_PROBLEMS.push("content\\scenario.js: " + e.message); }
     } else {
@@ -1299,6 +1313,9 @@ function toolStart() {
     if (!TM.systemAllowed(TOOL_BLOCK, who.sid, who.client)) {
         toolReject("NOT RUN", ["system " + who.sid + ", client " + who.client + " is not in TOOL.SYSTEMS (" + TOOL_BLOCK.SYSTEMS.join(", ") + "): nothing was run."]);
     }
+    if (TOOL_IN.identify) { WScript.Quit(TM.finish("IDENTIFIED", { summary: TM.describeSystem(TOOL_SYSTEM) + ". Nothing was run.", system: TOOL_SYSTEM })); }
+    pinProblem = TM.pinProblem(TOOL_IN, TOOL_SYSTEM);   // a run only on the system the person confirmed
+    if (pinProblem !== "") { toolReject("NOT RUN", [pinProblem]); }
     TOOL_NO_SHOTS = TOOL_BLOCK.SCREENSHOTS !== true;
     for (k in TOOL_IN.values) { if (CK.has(TOOL_IN.values, k)) { shown.push(k + "=" + TOOL_IN.values[k]); } }
     log("[tool] " + TOOL_BLOCK.NAME + ", call " + TOOL_IN.callId + " on " + who.sid + "/" + who.client + " as " + who.user + "; values from the caller: " + (shown.length > 0 ? shown.join(", ") : "none") + "; screenshots " + (TOOL_NO_SHOTS ? "off" : "on"));

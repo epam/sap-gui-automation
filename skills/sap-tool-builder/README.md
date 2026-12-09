@@ -6,7 +6,7 @@ Script first, tool after: the skill does not build scripts. Scripts are built an
 
 ## What a tool gives you
 
-- an AI client (any MCP client, local, stdio) gets **three tools** and nothing else: run, wait for or fetch a result, read an evidence file. It has no shell and cannot change the folder;
+- an AI client (any MCP client, local, stdio) gets **run tools and two more** and nothing else: the run tool (one, or one per check when the tool is built with `AS_TOOLS "per_item"`), one to wait for or fetch a result, one to read an evidence file. It has no shell and cannot change the folder;
 - the engine checks every value against the `TOOL` block **before SAP is touched**; the run happens on a system from a fixed list, with no pop-ups;
 - a short `result.json` (a status and a sentence per step or task, the evidence as files), a ledger line per call, an activity log, a manifest of the published files;
 - a window that shows what the tool does while it runs;
@@ -19,7 +19,7 @@ The tool is a real boundary only as far as the AI's reach: a client that also gi
 | Path | Content |
 |---|---|
 | `SKILL.md` | the skill: limits, rules, the coaching flow in six stages |
-| `adapter\` | `mcp_server.ps1` (the MCP server, copied into every tool folder) and `monitor.ps1` (the activity window) |
+| `adapter\` | `mcp_server.ps1` (the MCP server, copied into every tool folder) and `monitor.ps1` (the activity log window, opened from the tray icon menu) |
 | `scripts\` | `publish_tool.ps1` (validate, copy, write the tool definitions, manifest, log, readme), `export_tool_block.js` (a helper of it), `verify_tool.ps1` (is a tool folder unchanged) |
 | `reference\` | what a tool folder contains, what the server does and what publishing does |
 

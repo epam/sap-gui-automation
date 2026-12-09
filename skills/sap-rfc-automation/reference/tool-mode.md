@@ -27,6 +27,10 @@ Keys are `NAME` (every task that has it) or `task.NAME`. The values become the t
 
 `only` is a second reserved key, optional: a comma separated list of the tasks to run, for example `only=st22_dumps,smq1_outbound`. Without it the whole scenario runs. Every name must be listed in `TOOL.SELECT`. The chosen tasks run in the order of the scenario, with the scenario parameters, in one logon; the result has items only for them, and `selected` in `result.json` and in the ledger names them. Tasks are independent by design, so any task of the scenario may be listed in `SELECT`.
 
+Two more reserved keys carry the person's confirmation of the system. `identify=true` (no other line than `callId`): logs on, answers status `IDENTIFIED` with the system (system id, client, user, host in `system`) and runs nothing. `confirm=SID/CLIENT/USER`: required for every real run; the engine compares it with the system it is logged on to, before any task, and a missing or different value gives `NOT RUN` ("not confirmed" or "the system changed") with the live system named. The tool builder's MCP server sets both; the AI cannot.
+
+**Serve mode (`runner.js /tool /serve`, tool mode only, not for people).** A tool that is called many times must not make the person log on for every call. The worker logs on once (language EN checked, as in a normal run), then reads call ids from its standard input, one per line. The request is the file `in\<callId>.txt`, which the server has written completely before it sends the id; it is answered exactly like a tool call with `/in:<file>`: the same checks, the same `result.json`, ledger line and `RESULT` line, each call in its own run folder with `input.txt`. Nothing a call leaves behind reaches the next one: the trace, the parameters, the task selection and the lock are set again for every call. The end of the standard input (the MCP server ended, or closed it to end the session) makes the worker log off and end; a line that is not a call id is ignored. There is no queue folder, no polling and no temporary file. The code of a call is one function, `runCall()`; a normal run calls it once and quits with its exit code.
+
 ## The TOOL block
 
 In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
@@ -40,9 +44,10 @@ In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
 | `LOGON` | `"per_call"`: a logon dialog on every call, the person present. `"host"` is reserved and rejected until a session host exists |
 | `EXPOSE[]` | the parameters the caller may set; everything else is locked. `NAME` (`KEY` or `task.KEY`); number: `MIN`, `MAX`; text: `PATTERN` (a regular expression the author anchors; required, without one any text would be accepted); `REQUIRED: true`. System-specific parameters and list parameters cannot be exposed |
 | `SELECT` | optional: the tasks the caller may choose to run alone with `only=`; each must be a task of the scenario. Without `SELECT` the caller can run only the whole scenario |
+| `AS_TOOLS` | optional, for the tool builder: `"one"` (default: one run tool, the AI may choose tasks with `only`) or `"per_item"`: one MCP tool per task of `SELECT`, each runs only its task. The engine only checks the block: `per_item` needs `SELECT`, and every `EXPOSE` name must be written `task.NAME` with a task from `SELECT`, because a value belongs to one tool. Tasks are independent by design, so no further check is made |
 | `PUBLISH_ID` | text written by the publisher; copied to the result and the ledger |
 
-Ignored by the engine, read by the tool builder for the descriptions the AI sees: `FOR_AI` (what the tool answers), `EXPECTED_SECONDS`, `MEANING` (a field of each `EXPOSE` entry: what the parameter is, unit, default) and `ITEM_NOTES` (`{ "<task>": "what it answers, assumption or limit" }`).
+Ignored by the engine, read by the tool builder for the descriptions the AI sees: `FOR_AI` (what the tool answers), `EXPECTED_SECONDS`, `SESSION_MINUTES` (how long an unused MCP session stays open, 1 to 60, default 5), `MEANING` (a field of each `EXPOSE` entry: what the parameter is, unit, default) and `ITEM_NOTES` (`{ "<task>": "what it answers, assumption or limit" }`).
 
 ## What happens, in order
 

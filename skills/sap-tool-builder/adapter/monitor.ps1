@@ -1,5 +1,5 @@
-# monitor.ps1 - the window that shows what the tool server does. Follows the activity log while the server process lives, then closes itself.
-# Closing the window does not stop the server. Started by mcp_server.ps1.
+# monitor.ps1 - the window that shows what the tool server does: the activity log, live. Opened on demand from the tray icon menu ("Show activity log").
+# It only shows: closing it changes nothing. It follows the log while the server process lives, then says "server stopped" and closes itself.
 param([string]$LogFile, [int]$ServerPid, [long]$StartAt = 0, [string]$Title = "SAP tool - activity")
 $Host.UI.RawUI.WindowTitle = $Title
 $utf8 = New-Object System.Text.UTF8Encoding($false)

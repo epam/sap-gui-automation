@@ -78,10 +78,12 @@ var TM = (function () {
     tm.json = json;
 
     // ---------- the input file: KEY=VALUE lines ----------
-    // Returns { values: { KEY: "text" }, callId: "", only: [names], problems: [] }. Only ASCII, at most 100 lines of 256 characters, a repeated key is a problem.
-    // The reserved keys callId and only are not parameter values. only = a comma separated list of the tasks or steps to run (empty list = everything).
+    // Returns { values: { KEY: "text" }, callId: "", only: [names], confirm: "", identify: false, problems: [] }. Only ASCII, at most 100 lines of 256 characters, a repeated key is a problem.
+    // The reserved keys callId, only, confirm and identify are not parameter values. only = a comma separated list of the tasks or steps to run (empty list = everything).
+    // confirm = SID/CLIENT/USER of the system the person confirmed: a real run happens only when it equals the live system (pinProblem). identify=true = say which system
+    // this tool would use and run nothing (the person is shown it before confirming).
     tm.readInput = function (path) {
-        var r = { values: {}, callId: "", only: [], problems: [] }, text, lines, i, line, m, key, val, n = 0, j, code, onlySeen = false, names, seenName;
+        var r = { values: {}, callId: "", only: [], confirm: "", identify: false, problems: [] }, text, lines, i, line, m, key, val, n = 0, j, code, onlySeen = false, names, seenName, confirmSeen = false, identifySeen = false, k, others = false;
         if (path === "") { r.problems.push("/in:<file> is required in tool mode"); return r; }
         if (!fso.FileExists(path)) { r.problems.push("input file not found: " + path); return r; }
         if (fso.GetFile(path).Size > 65536) { r.problems.push("input file is larger than 64 KB"); return r; }
@@ -122,9 +124,25 @@ var TM = (function () {
                 }
                 continue;
             }
+            if (key === "confirm") {
+                if (confirmSeen) { r.problems.push("confirm is given twice"); continue; }
+                confirmSeen = true;
+                if (!/^[A-Z0-9]{3}\/[0-9]{3}\/[!-.0-~]{1,12}$/.test(val)) { r.problems.push("confirm must look like SID/CLIENT/USER, for example DEV/100/TESTER"); continue; }
+                r.confirm = val;
+                continue;
+            }
+            if (key === "identify") {
+                if (identifySeen) { r.problems.push("identify is given twice"); continue; }
+                identifySeen = true;
+                if (val !== "true") { r.problems.push("identify must be true (or leave the line out)"); continue; }
+                r.identify = true;
+                continue;
+            }
             if (has(r.values, key)) { r.problems.push(key + " is given twice"); continue; }
             r.values[key] = val;
         }
+        for (k in r.values) { if (has(r.values, k)) { others = true; } }
+        if (r.identify && (others || r.only.length > 0 || r.confirm !== "")) { r.problems.push("identify asks for the system only: no other line than callId"); }
         if (r.callId === "") { r.problems.push("callId is required (a line callId=<up to 64 characters of letters, digits, _ . ->)"); }
         else if (!/^[A-Za-z0-9_.\-]{1,64}$/.test(r.callId)) { r.problems.push("callId must be 1 to 64 characters of letters, digits, _ . -"); }
         return r;
@@ -164,12 +182,19 @@ var TM = (function () {
                 }
             }
         }
+        // AS_TOOLS is read by the tool builder, not by the engine: "one" (default) = one run tool for the AI; "per_item" = one tool per entry of SELECT.
+        // The entries of SELECT have passed selectable() above, so each of them is known to run alone; every exposed value then belongs to exactly one of them.
+        if (typeof block.AS_TOOLS !== "undefined" && block.AS_TOOLS !== "one" && block.AS_TOOLS !== "per_item") { p.push("TOOL.AS_TOOLS must be \"one\" or \"per_item\""); }
+        if (block.AS_TOOLS === "per_item" && !isArray(block.SELECT)) { p.push("TOOL.AS_TOOLS \"per_item\" needs SELECT: the " + noun + "s that become tools"); }
         if (typeof block.EXPOSE !== "undefined" && !isArray(block.EXPOSE)) { p.push("TOOL.EXPOSE must be a list"); return p; }
         for (i = 0; block.EXPOSE && i < block.EXPOSE.length; i++) {
             e = block.EXPOSE[i];
             if (!e || typeof e.NAME !== "string" || !/^[A-Za-z0-9_.]+$/.test(e.NAME)) { p.push("TOOL.EXPOSE entry " + (i + 1) + " has no valid NAME"); continue; }
             if (has(seen, e.NAME)) { p.push("TOOL.EXPOSE lists " + e.NAME + " twice"); continue; }
             seen[e.NAME] = 1;
+            if (block.AS_TOOLS === "per_item" && isArray(block.SELECT) && !inList(block.SELECT, e.NAME.substring(0, e.NAME.lastIndexOf(".")))) {
+                p.push(e.NAME + ": with AS_TOOLS \"per_item\" a value belongs to one " + noun + ": write it as <" + noun + ">.<NAME> with the " + noun + " from SELECT");
+            }
             last = e.NAME.substring(e.NAME.lastIndexOf(".") + 1);
             for (j = 0; j < env.locked.length; j++) { if (last === env.locked[j]) { p.push(e.NAME + " is locked (a technical parameter) and cannot be exposed"); } }
             info = env.paramInfo(e.NAME);
@@ -224,6 +249,19 @@ var TM = (function () {
             if (!inList(block.SELECT, only[i])) { p.push(only[i] + " cannot be selected (allowed: " + block.SELECT.join(", ") + ")"); }
         }
         return p;
+    };
+
+    // The system the person is shown and confirms: info = { sid, client, user, host }.
+    tm.identityOf = function (info) { return info.sid + "/" + info.client + "/" + info.user; };
+    tm.describeSystem = function (info) { return "system " + info.sid + ", client " + info.client + ", user " + info.user + (info.host ? ", host " + info.host : ""); };
+
+    // "" when the caller's confirm equals the live system; otherwise why nothing may be run. Nothing is run on a system the person has not confirmed,
+    // and not on another one than the confirmed one (a second SAP window, another logon).
+    tm.pinProblem = function (input, info) {
+        var live = tm.identityOf(info);
+        if (input.confirm === "") { return "not confirmed: this tool would run on " + tm.describeSystem(info) + ". The person must confirm this system first (input line confirm=" + live + "); nothing was run."; }
+        if (input.confirm !== live) { return "the system changed: it was confirmed as " + input.confirm + " and is now " + live + ". Nothing was run; the person must confirm the system again."; }
+        return "";
     };
 
     // "DEV" allows every client of DEV, "DEV/100" one client.
@@ -348,7 +386,7 @@ var TM = (function () {
         unlock();
         tm.active = false;
         WScript.Echo("RESULT " + path);
-        code = (status === "OK") ? 0 : ((status === "FINDINGS" || status === "ERROR") ? 1 : 2);
+        code = (status === "OK" || status === "IDENTIFIED") ? 0 : ((status === "FINDINGS" || status === "ERROR") ? 1 : 2);
         return code;
     };
 
