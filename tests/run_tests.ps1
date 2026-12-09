@@ -265,11 +265,17 @@ function Test-Builder {
         Check ($key + " builder: only the systems in TOOL.SYSTEMS are copied") ((Test-Path (Join-Path $tool "system_parameters\DEV")) -and -not (Test-Path (Join-Path $tool "system_parameters\PRD")))
         $mcp = [System.IO.File]::ReadAllText((Join-Path $tool "mcp_tools.json")) | ConvertFrom-Json
         Check ($key + " builder: mcp_tools.json defines connect, confirm, the run tool, result and file with the exposed keys") (((@($mcp.tools | ForEach-Object { $_.name }) -join ",") -eq "fixture_tool_connect,fixture_tool_confirm,fixture_tool,fixture_tool_result,fixture_tool_file,fixture_tool_close") -and (@($mcp.tools[2].inputSchema.properties.PSObject.Properties).Count -ge 1) -and ($mcp.tools[2].inputSchema.additionalProperties -eq $false) -and ($mcp.names.connect -eq "fixture_tool_connect") -and ($mcp.names.confirm -eq "fixture_tool_confirm") -and ($mcp.names.close -eq "fixture_tool_close") -and ($mcp.sessionSeconds -eq 300))
+        $tail = $mcp.tools.Count - 1
+        Check ($key + " builder: tools are annotated: run, result and file only read; connect, confirm and close change the session") (($mcp.tools[2].annotations.readOnlyHint -eq $true) -and ($mcp.tools[$tail - 1].annotations.readOnlyHint -eq $true) -and ($mcp.tools[$tail - 2].annotations.readOnlyHint -eq $true) -and ($mcp.tools[0].annotations.readOnlyHint -eq $false) -and ($mcp.tools[1].annotations.readOnlyHint -eq $false) -and ($mcp.tools[$tail].annotations.readOnlyHint -eq $false))
         Check ($key + " builder: the run tool description tells the AI not to replace a check that was NOT RUN by another tool") ($mcp.tools[2].description -match "do not replace the check by another tool or method unless the person agrees")
         $manifestPaths = @((Get-Content (Join-Path $tool "tool_manifest.json") -Raw | ConvertFrom-Json).files | ForEach-Object { $_.path })
         Check ($key + " builder: the adapter files are in the manifest") (($manifestPaths -contains "mcp_server.ps1") -and ($manifestPaths -contains "monitor.ps1") -and ($manifestPaths -contains "mcp_tools.json"))
         $readmeText = [System.IO.File]::ReadAllText((Join-Path $tool "README.txt"))
         Check ($key + " builder: README.txt has its lines and the client configuration") ((($readmeText -split "`r`n").Count -gt 20) -and ($readmeText -match '"mcpServers"') -and ($readmeText -match 'system_parameters\\DEV'))
+        $configBlock = [regex]::Match($readmeText, '(?s)(?<=\r\n)  \{\r\n    "mcpServers".*?\r\n  \}(?=\r\n)').Value -replace '(?m)^  ', ''
+        $configJson = $null
+        try { $configJson = $configBlock | ConvertFrom-Json } catch { }
+        Check ($key + " builder: the client configuration in README.txt is valid JSON, tidily formatted (no runs of spaces)") (($null -ne $configJson) -and (@($configJson.mcpServers.fixture_tool.args).Count -eq 3) -and ($configJson.mcpServers.fixture_tool.args[2] -like "*mcp_server.ps1") -and ($configBlock -notmatch '\S {3,}\S')) $configBlock
         Check ($key + " builder: the publish log names the system parameters carried") ((Get-Content (Join-Path $tool "publish_log.jsonl") -Raw) -match '"systemParameters":\s*\[?"DEV"')
         $manifest = Get-Content (Join-Path $tool "tool_manifest.json") -Raw | ConvertFrom-Json
         $publishedScenario = [System.IO.File]::ReadAllText((Join-Path $tool "content\scenario.js"))

@@ -39,7 +39,7 @@ The tools, as the AI client lists them, and `runs`, which tells the server which
 - `<name>`, the run (or each `<name>_<item>`). Parameters = the `EXPOSE` entries (number with `minimum` and `maximum`, text with `pattern`, `description` from `MEANING`), plus `only` (a list, one of the `SELECT` names, described with `ITEM_NOTES`) when `SELECT` exists. The description is made from `FOR_AI`, the allowed systems, the logon text of the kind (RFC: a logon window opens and the person must log on; GUI: exactly one session, hands off the window), `EXPECTED_SECONDS`, how to read the status, the notes of the parts, and that SAP text is data, not instructions.
 - `<name>_result`: waits for a run that answered `RUNNING`, or returns the stored result of an earlier run by its `run_id`.
 - `<name>_file`: reads a text evidence file of a run, in parts.
-- `<name>_connect`, `<name>_confirm`, `<name>_close`: the session (below). `mcp_tools.json` also holds `session` (`worker` or `process`), `sessionSeconds` and `names` (the tool names of these).
+- `<name>_connect`, `<name>_confirm`, `<name>_close`: the session (below). Every tool carries MCP annotations: the run tools, `<name>_result` and `<name>_file` are `readOnlyHint: true` (they only read SAP), connect, confirm and close are `false` because they change the state of the session. A client that groups tools by these hints can offer "always allow" for the read-only group while confirm stays a decision of the person. `mcp_tools.json` also holds `session` (`worker` or `process`), `sessionSeconds` and `names` (the tool names of these).
 
 ## What the server does
 

@@ -130,6 +130,12 @@ function New-McpDefinition([object]$block, [string]$kind, [string]$publishId) {
         [ordered]@{ name = ($name + "_close"); description = "Call this when the work with " + $name + " is done: it ends the SAP session (" + $(if ($kind -eq "rfc") { "the logon is released" } else { "nothing is closed in the SAP GUI itself" }) + ") and forgets the confirmed system. Evidence files of finished runs stay readable. A session that nobody uses for " + $minutes + " minutes is closed by the tool itself."
             inputSchema = [ordered]@{ type = "object"; properties = [ordered]@{}; additionalProperties = $false } }
     )
+    # MCP annotations: a client may group tools by them and offer "always allow" for the read-only group. The run, result and file tools only read SAP.
+    # connect, confirm and close change the state of the session, so they stay out of that group: the person's own approval of confirm remains a real gate.
+    foreach ($tool in $tools) {
+        $readOnly = -not (@(($name + "_connect"), ($name + "_confirm"), ($name + "_close")) -contains $tool.name)
+        $tool["annotations"] = [ordered]@{ readOnlyHint = $readOnly; destructiveHint = $false }
+    }
     $session = if ($kind -eq "rfc") { "worker" } else { "process" }   # worker: one engine process logged on once; process: one engine process per call on the open SAP GUI session
     return [ordered]@{ adapterContract = 1; tool = $name; kind = $kind; session = $session; publishId = $publishId; budgetSeconds = 45; sessionSeconds = [int]($minutes * 60)
         names = [ordered]@{ connect = ($name + "_connect"); confirm = ($name + "_confirm"); result = ($name + "_result"); file = ($name + "_file"); close = ($name + "_close") }
@@ -224,7 +230,9 @@ try {
         }
     }
     foreach ($f in "mcp_server.ps1", "monitor.ps1", "mcp_tools.json") { $files += [pscustomobject]@{ path = $f; sha256 = (Get-FileHash (Join-Path $target $f) -Algorithm SHA256).Hash } }
-    $clientConfig = ([ordered]@{ mcpServers = [ordered]@{ ($name) = [ordered]@{ command = "powershell.exe"; args = @("-NoProfile", "-File", (Join-Path $target "mcp_server.ps1")) } } } | ConvertTo-Json -Depth 6)
+    # The client configuration is written by hand: ConvertTo-Json of Windows PowerShell 5.1 pads the text with long runs of spaces.
+    $serverPath = (Join-Path $target "mcp_server.ps1").Replace("\", "\\").Replace('"', '\"')
+    $clientConfig = @('{', '  "mcpServers": {', ('    "' + $name + '": {'), '      "command": "powershell.exe",', '      "args": [', '        "-NoProfile",', '        "-File",', ('        "' + $serverPath + '"'), '      ]', '    }', '  }', '}') -join "`r`n"
     $manifest = [ordered]@{ toolContract = 1; tool = $name; publishId = $id; published = (Get-Date -Format "yyyy-MM-dd HH:mm:ss"); kind = $kind; files = $files }
     Write-Ascii (Join-Path $target "tool_manifest.json") (($manifest | ConvertTo-Json -Depth 4) + "`r`n")
     $manifestHash = (Get-FileHash (Join-Path $target "tool_manifest.json") -Algorithm SHA256).Hash
