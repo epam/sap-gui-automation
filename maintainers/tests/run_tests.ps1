@@ -355,6 +355,18 @@ function Test-Builder {
     }
 }
 
+# The published tool folders of example-projects (the *_mcp examples) are checked by hashes of their bytes: they must still be what publishing wrote.
+function Test-Examples {
+    Write-Host ""
+    Write-Host "== published tool folders in example-projects"
+    foreach ($example in Get-ChildItem (Join-Path $repo "example-projects") -Directory -Filter "*_mcp") {
+        foreach ($tool in Get-ChildItem $example.FullName -Directory | Where-Object { Test-Path (Join-Path $_.FullName "tool_manifest.json") }) {
+            $v = & powershell.exe -NoProfile -File (Join-Path $tool.FullName "verify.ps1") | Out-String
+            Check ("examples: " + $example.Name + "\" + $tool.Name + " is unchanged since publishing (verify.ps1)") (($LASTEXITCODE -eq 0) -and ($v -match "unchanged")) ($v.Trim())
+        }
+    }
+}
+
 function Test-Static {
     Write-Host ""
     Write-Host "== static checks on the engines"
@@ -382,7 +394,7 @@ try {
     if ($Engine -eq "all" -or $Engine -eq "rfc") { Test-Engine "rfc" }
     if ($Engine -eq "all" -or $Engine -eq "gui") { Test-Engine "gui" }
     if ($Engine -eq "all" -or $Engine -eq "rfc") { Test-RealRuns }
-    if ($Engine -eq "all") { Test-Lock; Test-Pin }
+    if ($Engine -eq "all") { Test-Lock; Test-Pin; Test-Examples }
     if ($Engine -eq "all" -or $Engine -eq "builder") { Test-Builder }
 }
 finally {

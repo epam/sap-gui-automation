@@ -1,0 +1,201 @@
+{
+    "toolContract":  1,
+    "tool":  "system_check",
+    "publishId":  "20261209-163042",
+    "published":  "2026-12-09 16:30:43",
+    "kind":  "gui",
+    "files":  [
+                  {
+                      "path":  "engine\\runner.js",
+                      "sha256":  "5185758DBFC0DFAC31D447E4999B59BA04F2D6DEB67FECE8743DCE7313ABD595"
+                  },
+                  {
+                      "path":  "engine\\lib\\checks.js",
+                      "sha256":  "EAA8E80E8B8C06AE1B414C9A9001D4236ACF590479712A9BCA67B8D43DC78F80"
+                  },
+                  {
+                      "path":  "engine\\lib\\screen_capture.js",
+                      "sha256":  "1DFEDFD2CC8E6161B55423DA0BF7F794C8A19DCAD03DA695CB11A452401ACE8A"
+                  },
+                  {
+                      "path":  "engine\\lib\\tool.js",
+                      "sha256":  "D211599030B0182060EA6D6B5AFA4B43D9F1DE4145B831ECC20E31E7BC6040E6"
+                  },
+                  {
+                      "path":  "content\\report.js",
+                      "sha256":  "6FEBF8D2F7AB96C2BE6BEFED5CD2CDB23C0BD9197032CDA73C295DCFB58619E7"
+                  },
+                  {
+                      "path":  "content\\scenario.js",
+                      "sha256":  "3787B5ED6C8E7175A2BCD489DC5E0C5B973E9BF05099FBCA487B0181B187B3AF"
+                  },
+                  {
+                      "path":  "content\\dbacockpit\\check.js",
+                      "sha256":  "3746A0D336385F8DFD06D4F2D381F05879C6D189F7008925618C2F29C9A2061B"
+                  },
+                  {
+                      "path":  "content\\dbacockpit\\config.js",
+                      "sha256":  "17B4BB381DBB170E6253E6CCCFBE09F4EBD8CE8206BD304B85C34512B69EDC92"
+                  },
+                  {
+                      "path":  "content\\dbacockpit\\run.js",
+                      "sha256":  "A64DD7FB5A4AD4C7605FB51CF5A16A59F4DFE872D4AC5C53B44ED922F5A04A90"
+                  },
+                  {
+                      "path":  "content\\rz10\\check.js",
+                      "sha256":  "1D2C08E65DF11D746CB82566800126327A17FD805334282D11187F0789835CF4"
+                  },
+                  {
+                      "path":  "content\\rz10\\config.js",
+                      "sha256":  "E664F05BCAE98B74EB460D6D903B3C8CA2618D42A4014673E3669AF50D572BAC"
+                  },
+                  {
+                      "path":  "content\\rz10\\run.js",
+                      "sha256":  "50DD0400FB7BBD2790379550C0EB9000D56E844BE20425D08D6793FCF981C22E"
+                  },
+                  {
+                      "path":  "content\\rz10_opmodes\\check.js",
+                      "sha256":  "0376B1467D5264CDA68EB0D6078A1D030DAA08AE50DF1010DA07F179734E89E8"
+                  },
+                  {
+                      "path":  "content\\rz10_opmodes\\config.js",
+                      "sha256":  "8EDECDA7260A45E47C78A8FE7FEB9FD63E1A67FB1BE508093EB8BD45188AF292"
+                  },
+                  {
+                      "path":  "content\\rz10_opmodes\\run.js",
+                      "sha256":  "8943AAA2D0DEDC01260E3A63D1E6B659331FE078946871239DDE228252487FF6"
+                  },
+                  {
+                      "path":  "content\\se80\\check.js",
+                      "sha256":  "79C2C568341F590E18D15D92E50C59E22D1778C323E8E8B64175D93D4B0AF144"
+                  },
+                  {
+                      "path":  "content\\se80\\config.js",
+                      "sha256":  "CAD7C37836DA81C72147F69F92E99FE64CC3F55349469BE7DBAE1833303A6102"
+                  },
+                  {
+                      "path":  "content\\se80\\run.js",
+                      "sha256":  "40746EF2EB525777BBA21338BF189C1E5103618970F18EACD6A5B46038F2089E"
+                  },
+                  {
+                      "path":  "content\\sm12\\config.js",
+                      "sha256":  "6C4BEBD68F5DB2954FD06C59ABBB9C8B32EAE67442E4FC1CD2D718F30A466DEF"
+                  },
+                  {
+                      "path":  "content\\sm12\\run.js",
+                      "sha256":  "6D9FA3BFDEAE5887B297E9A924E84B7519E8B7BBC5FBB9E8A38F4D798F9C8B58"
+                  },
+                  {
+                      "path":  "content\\sm13\\check.js",
+                      "sha256":  "83B51497541D3C9D74D087F0A8611DEABF435E52C74D9CC7187360959046C183"
+                  },
+                  {
+                      "path":  "content\\sm13\\config.js",
+                      "sha256":  "0E7E018EAD8B8234D40FAEDCF85253376525750BAB2359245D543D3A175D8C00"
+                  },
+                  {
+                      "path":  "content\\sm13\\run.js",
+                      "sha256":  "A4A0985374B50D904BAFBC4CD7684F4212194287BEBD92A2794D70C3CBCA03C5"
+                  },
+                  {
+                      "path":  "content\\sm21\\check.js",
+                      "sha256":  "277D4ACD0CDF5DA021BC9D454A821FA0DCFFEADA2620D4ED61FF981B190A9C91"
+                  },
+                  {
+                      "path":  "content\\sm21\\config.js",
+                      "sha256":  "FC8AD1CD3A3EF34A1F53053973E1E0869D30A094784F63F60508F88B1FA307C7"
+                  },
+                  {
+                      "path":  "content\\sm21\\run.js",
+                      "sha256":  "1EE7B19E97E561B48F632600B5C16A80FCDB02CAEC1068B1781A1E0070589973"
+                  },
+                  {
+                      "path":  "content\\sm28\\check.js",
+                      "sha256":  "8FB85E4F8F9132E70D58634648474B71F157B85052F7BCC0F84244CD159DB62C"
+                  },
+                  {
+                      "path":  "content\\sm28\\config.js",
+                      "sha256":  "2ECB93715C7FC1F8709D02819256F814495B5DF3A8DE981C1C7FE084EAA2B984"
+                  },
+                  {
+                      "path":  "content\\sm28\\run.js",
+                      "sha256":  "B57FA1153956D58B096757F0894C7621AA7FD84B106D18DFCFC50879928B1779"
+                  },
+                  {
+                      "path":  "content\\sm58\\check.js",
+                      "sha256":  "5F15F53FFFB2733EBD165102786F8ABECD73EC258D36BA70E16A7437DF12B5A4"
+                  },
+                  {
+                      "path":  "content\\sm58\\config.js",
+                      "sha256":  "8C063F32985F638D97B60D1CA949CA1196FBD5883B6B8192FB176D4EBBD84D02"
+                  },
+                  {
+                      "path":  "content\\sm58\\run.js",
+                      "sha256":  "1A516C2F3CA94311632AA3ACFCCCEF4FFE37F84C3D52C662F20123C3B9CC2F16"
+                  },
+                  {
+                      "path":  "content\\sm63_modes\\config.js",
+                      "sha256":  "82DBD4E71C1B1697C803C6D284BCFC9B2791629726A997CA6951E3C8C69E950A"
+                  },
+                  {
+                      "path":  "content\\sm63_modes\\run.js",
+                      "sha256":  "75BF0C7AAD45C17A77E86EB98CFE167BC1B25EAAE009FA9F02228795D9575ADD"
+                  },
+                  {
+                      "path":  "content\\smq1\\check.js",
+                      "sha256":  "58F3AF7142A954511CF37A8C1FDD8C4BA90908582735BE5F9C2DFD9BDB216DEC"
+                  },
+                  {
+                      "path":  "content\\smq1\\config.js",
+                      "sha256":  "0AB1C1C647A01F164051A42201FF85A0A2A011E1AF08686ACC171992AF487A63"
+                  },
+                  {
+                      "path":  "content\\smq1\\run.js",
+                      "sha256":  "441982AC441E49B25EA624049F611D85A6F9043340B966CE3AA4721DA0821E64"
+                  },
+                  {
+                      "path":  "content\\smq2\\check.js",
+                      "sha256":  "4D0B4EE4095DC6983744E7A4C97F40C34A55762A724FB7AA68D952951D11B3BF"
+                  },
+                  {
+                      "path":  "content\\smq2\\config.js",
+                      "sha256":  "022378BD7F30D5FA419FCDF81B7FF15538DBD8F4A73313F580DFA90575642CD6"
+                  },
+                  {
+                      "path":  "content\\smq2\\run.js",
+                      "sha256":  "A9C27264C04F084D87BF4C0DA9FF478302E754135B761BBB920D3CDA24A50BDC"
+                  },
+                  {
+                      "path":  "content\\st22\\check.js",
+                      "sha256":  "E89CBC1796B1358ABA4B329E95A02B63A17E2B57FD2005A14972C30978468083"
+                  },
+                  {
+                      "path":  "content\\st22\\config.js",
+                      "sha256":  "C9F9504C10740D70E94A210BE2C4CE70288CEFC434D848F97BCEAC2A188790A6"
+                  },
+                  {
+                      "path":  "content\\st22\\run.js",
+                      "sha256":  "B8F533587B86375FB61D0F0A68B7975387A9FB247838833AA339737BC5635B0C"
+                  },
+                  {
+                      "path":  "content\\sysinfo\\config.js",
+                      "sha256":  "C8D1977B40D961A964B935E10D439769E0B57D3A4DB274F5ACDA2D52A9749295"
+                  },
+                  {
+                      "path":  "content\\sysinfo\\run.js",
+                      "sha256":  "B2F82EAC0AD1137EDAF1D6D2BF5B1426D5FB7C9182A0D133344DA3212B31BFA3"
+                  },
+                  {
+                      "path":  "mcp_server.ps1",
+                      "sha256":  "B1D4BCECFCD79272D56DFF77B52D9B7BA5A232C432E13971FB4EA9BBEE0A67FE"
+                  },
+                  {
+                      "path":  "monitor.ps1",
+                      "sha256":  "FFDE8514B4562D1D3573C0C88353D508F0256690B58ACE2504A24DEB2199AA50"
+                  },
+                  {
+                      "path":  "mcp_tools.json",
+                      "sha256":  "022C96D443C818049252D6D5625C02BDFAB9B719594A4E27A2CCA13AFE4DD011"
+                  }
+              ]
+}

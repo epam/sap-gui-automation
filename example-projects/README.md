@@ -1,6 +1,6 @@
 # Example projects
 
-Example SAP automation projects generated with the skills of this repository ([sap-gui-automation](../skills/sap-gui-automation) and [sap-rfc-automation](../skills/sap-rfc-automation)) for [Claude Code](https://claude.com/claude-code). Each example folder is a complete, runnable project: plain JScript for Windows Script Host, no other software and no AI needed to run it. The one exception, `cost_and_effort_example`, is documentation only: what the research cost and what a typical script costs to generate.
+Example SAP automation projects generated with the skills of this repository ([sap-gui-automation](../skills/sap-gui-automation), [sap-rfc-automation](../skills/sap-rfc-automation) and [sap-tool-builder](../skills/sap-tool-builder)) for [Claude Code](https://claude.com/claude-code). Each example folder is a complete, runnable project: plain JScript for Windows Script Host, no other software and no AI needed to run it. Two examples, the `_mcp` ones, are the same projects published as a tool that an AI client such as Claude Desktop calls over MCP. The one exception, `cost_and_effort_example`, is documentation only: what the research cost and what a typical script costs to generate.
 
 ## Everything here is generated
 
@@ -21,9 +21,11 @@ They share no code and have their own version numbers, so "2.11" and "0.3" are n
 | [`system_check`](system_check) | A read-only check of a SAP system, nine steps in one scenario, with a report (one card per step: result, what was found, the screenshot). Seven steps judge their screen automatically: no locks (SM12), no update requests (SM13), no qRFC entries (SMQ1, SMQ2), no error entries in the secure storage check (SECSTORE, which runs the entry check), no red or expiring PSE in the trust manager (STRUST, which expands the tree and reads the status of every node), and RZ12 entries only of instances that SM51 lists (SM51 exports the instance list, RZ12 uses it). Two screens (SM51 instances, SLICENSE license) are evidence only, for a person. Nothing is system-specific, so there is no `system_parameters` folder. | No (read-only) | sap-gui-automation | GUI engine 2.11 |
 | [`system_health_check`](system_health_check) | A read-only health check of a SAP system with a different set of checks than `system_check`: fourteen steps in one scenario, with a report (a summary table of all checks, then one card per step: result, what was found, the screenshot). Eleven steps judge their screen automatically: initial consistency check (SM28), short dumps of today and yesterday (ST22), high severity system log messages (SM21), inactive objects (SE80, read-only: if the SE80 user setting it needs is off, the check fails and says so), missing tables and indexes (DBA Cockpit), profile consistency of the active server and in the operation modes (RZ10), one operation mode all day (SM63), no update requests (SM13), no qRFC entries (SMQ1, SMQ2) and no failed tRFC entries (SM58). Locks (SM12) show as a Warning in the report for a person to judge. System, component, kernel and database library versions (SYSINFO) are evidence only, shown as tables and collapsed screens. Patterns it adds to `system_check`: a Warning that is not a failure, a step that judges its own screen, a checklist that goes on after a script error, a long list captured page by page. Nothing is system-specific, so there is no `system_parameters` folder. | No (read-only) | sap-gui-automation | GUI engine 2.12 |
 | [`system_check_rfc`](system_check_rfc) | The same kind of basic read-only check as `system_check`, but through function modules (RFC) instead of SAP GUI screens: ABAP short dumps (ST22), system log problem lines of every application server (SM21), and outbound and inbound qRFC queues in error (SMQ1, SMQ2), in one scenario with an HTML report, a trace of every call and a machine-readable run record. Nothing is system-specific except, possibly, the clock offset of the system log; there is no `system_parameters` folder. | No (read-only) | sap-rfc-automation | RFC engine 0.3 |
+| [`system_check_rfc_mcp`](system_check_rfc_mcp) | `system_check_rfc` published as a **tool for an AI client over MCP**: nine tools (connect to the system, confirm it, one tool per check, result, evidence file, close). The AI shows you the system it found and waits for your yes before anything runs; one SAP logon serves the whole session. A folder with its own small MCP server, ready to be added to Claude Desktop; the README has the installation and two screenshots of a real session. | No (read-only) | sap-tool-builder | RFC engine 0.4 (tool mode) |
+| [`system_health_check_mcp`](system_health_check_mcp) | `system_health_check` published as a **tool for an AI client over MCP**: nineteen tools (connect, confirm, one tool for each of the fourteen checks, result, evidence file, close). It works through the SAP GUI session you have open, so no logon window opens. | No (read-only) | sap-tool-builder | GUI engine 2.13 (tool mode) |
 | [`cost_and_effort_example`](cost_and_effort_example) | **Not a runnable example: documentation only.** An estimate based on one part of the repository: the `sap-gui-automation` skill up to engine 2.10 and its first two examples; later changes are not included. An overview of the research steps and a summary of what the research cost (measured from CodeMie analytics: $94.26 of budget, 14 sessions, 226 prompts, 2,142 tool calls), plus two estimates: what a user pays to record and test a script (from an evidence-only step to a complete scenario) and what an engine adjustment for a specific bug costs. The estimates are AI-generated from the real statistics with stated assumptions; the folder explains exactly how every number was calculated. | No (documentation only) | sap-gui-automation | GUI engine, up to 2.10 |
 
-Where to start: `system_check` only looks at a system and shows the patterns for read-only checks (automatic checks, evidence-only steps, a list read from one screen and used by the check of a later step, a status tree read through its tooltips). `rz10_profile_parameter` shows a step that changes data, with a list passed between steps and a failure policy. `system_check_rfc` is the same kind of check through RFC instead of SAP GUI screens: it shows what an RFC task, scenario and report look like. `cost_and_effort_example` is the place to look first if you want to know what it cost to generate such scripts with an earlier state of the GUI skill and what it costs to adjust the engine.
+Where to start: `system_check` only looks at a system and shows the patterns for read-only checks (automatic checks, evidence-only steps, a list read from one screen and used by the check of a later step, a status tree read through its tooltips). `rz10_profile_parameter` shows a step that changes data, with a list passed between steps and a failure policy. `system_check_rfc` is the same kind of check through RFC instead of SAP GUI screens: it shows what an RFC task, scenario and report look like. `system_check_rfc_mcp` shows what the same project becomes when an AI assistant is to use it. `cost_and_effort_example` is the place to look first if you want to know what it cost to generate such scripts with an earlier state of the GUI skill and what it costs to adjust the engine.
 
 ## How an example is organized
 
@@ -39,14 +41,25 @@ Every folder is self-contained, so one folder can be downloaded and run without 
 
 What is **not** in an example folder, on purpose: `out\` (logs, screenshots and screen dumps contain system data), `recordings\` (the SAP GUI recordings the steps were built from may name objects of the system they were recorded on), and real `system_parameters\<SID>\` folders (hosts, users, paths). An example that needs system-specific values carries only a `system_parameters\TEMPLATE` with `CHANGE_ME` values.
 
-The architecture of a project (engine, content, system parameters, checks, scenario) is described in the README of the skill that generated it: [sap-gui-automation](../skills/sap-gui-automation/README.md) or [sap-rfc-automation](../skills/sap-rfc-automation/README.md). RFC examples differ in details: one `task.js` and one `run.js` per task instead of `config.js`, and a `run.cmd` that starts the engine.
+The architecture of a project (engine, content, system parameters, checks, scenario) is described in the README of the skill that generated it: [sap-gui-automation](../skills/sap-gui-automation/README.md) or [sap-rfc-automation](../skills/sap-rfc-automation/README.md).
+
+### GUI and RFC examples work the same way
+
+The two kinds of project have the same structure and the same workflow, so what you learn from one holds for the other:
+
+- the same folders: `engine\` (copied unchanged from the skill), `content\` (one scenario, one folder per step or task, an optional report builder), `system_parameters\<SID>\` (only what differs per system, created by use) and `out\` (the results of runs);
+- the same order of parameters (default, scenario, system, command line), the same way to run one step or task alone (its name after the engine on the command line), and `/validate` to check the content without touching SAP;
+- the same kind of result: a run record, a report and the evidence files, a status per step or task and an exit code;
+- no AI is needed to run either of them, and either can be published as a tool for an AI client (see below).
+
+What differs is how SAP is reached, and a few details of the files. A **GUI** project drives an open SAP GUI session that you logged on to yourself and works through screens: a step is `run.js` with `config.js` and an optional `check.js`, and the results are PASS or FAIL per check. An **RFC** project opens the SAP logon dialog itself and calls function modules without screens: a task is `task.js` (what it is and its parameters) with `run.js` (the calls), the results are OK or FINDINGS per task, and `run.cmd` starts the engine in a console window.
 
 ## Run an example
 
-1. Download the example folder and log on to the target system in SAP GUI (scripting enabled on client and server).
+1. Download the example folder. For a GUI example log on to the target system in SAP GUI first (exactly one session, in English, scripting enabled on client and server); an RFC example opens its own SAP logon.
 2. Read the README of the example, especially what it changes.
 3. Check it without touching SAP: in PowerShell or a command window, `cscript //nologo engine\runner.js /validate /strict` (exit code 0 = ready). `/strict` exists only in the engines of the GUI examples; for an RFC example use `run.cmd /validate`.
-4. Run it: double-click `engine\runner.js` (it asks before it starts), or run one step first as the example README suggests. An RFC example is started with its `run.cmd` and opens its own SAP logon.
+4. Run it: GUI examples, double-click `engine\runner.js` (it asks before it starts); RFC examples, double-click `run.cmd` (a console window shows the progress, you log on in the SAP dialog and answer the popup that names the system, client and user). To run one step or task first, add its name as the example README suggests.
 
    ![Start of the scenario](docs/Start_script.png)
 
@@ -58,6 +71,20 @@ The architecture of a project (engine, content, system parameters, checks, scena
 
    ![Report, step details](docs/Report2.png)
 
+## Use an example as a tool for an AI client (MCP)
+
+The two `_mcp` examples are a project plus a small MCP server of its own, in one folder: the AI client starts the server, the AI sees the checks as tools and can only call them. Nothing runs before you have seen the system the tool found and said yes, and every run is checked against that system. Read the README of `system_check_rfc_mcp` or `system_health_check_mcp` for the installation in Claude Desktop (a few lines in its configuration file, then a restart) and for what to expect.
+
+A session with the RFC example in Claude Desktop. The AI asked for the checks, so the SAP logon window opened once on this computer (host names are masked); you log on and the AI goes on:
+
+![The SAP logon window that opens when the AI connects](docs/MCP_Logon.png)
+
+The AI then confirmed the system with you, ran the check in the same SAP session and answered in plain words, with the tool calls it made listed above the answer (the user name is masked):
+
+![The answer in Claude Desktop](docs/MCP_Result.png)
+
+To publish a project of your own, or to change what the AI may do with an example, use the **sap-tool-builder** skill: it coaches the decisions and writes the tool folder.
+
 ## Add or update an example
 
 Claude Code does this, with the skill; nobody copies files or touches the engine by hand. In the working folder of a tested project, ask for example "add this project as an example to example-projects of the sap-gui-automation repository", or, for an existing example, "bring `<folder>` to the current skill engine". Claude Code then:
@@ -68,3 +95,5 @@ Claude Code does this, with the skill; nobody copies files or touches the engine
 4. adds the row to the table above, including the skill and the engine version, and shows what would be committed.
 
 Claude Code commits and pushes only when asked, never forces a push, and runs an example against SAP only when asked. To bring an example to a newer engine it copies the skill's `engine\` over the example's `engine\` and validates it; the example then has to be re-tested on a sandbox, and whether to run that test is your decision. The engine version is logged at the start of every run.
+
+The `_mcp` examples are not updated by copying an engine over them: their files are hashed in `tool_manifest.json`. To bring one to a newer engine, publish its source project again with the sap-tool-builder skill, which replaces the folder.

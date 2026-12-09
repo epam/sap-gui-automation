@@ -4,7 +4,7 @@
 
 Regular health checks of a SAP system: the scenario opens each transaction, captures a screenshot and screen dump as evidence, and judges the ones that can be judged automatically. Read-only: nothing is changed in SAP. Nothing is system-specific, so there is nothing to adjust when you run it on another system.
 
-Runs with plain Windows Script Host. No other software and no AI is needed to run it. Prerequisite: SAP GUI is open and logged on, in English, to the system you want to run against, with scripting enabled (client and server side).
+Runs with plain Windows Script Host. No other software and no AI is needed to run it; the same project as a tool for an AI client over MCP is [`system_health_check_mcp`](../system_health_check_mcp). Prerequisite: SAP GUI is open and logged on, in English, to the system you want to run against, with scripting enabled (client and server side).
 
 Tested on one SAP sandbox system (English SAP GUI). On a system in use several checks are expected to report findings (dumps, system log messages, locks, failed tRFC entries ...): a FAIL or Warning is a result for a person to judge, not a defect of the example.
 

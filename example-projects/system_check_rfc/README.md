@@ -4,7 +4,7 @@
 
 A read-only look at a SAP system through function modules (RFC), the counterpart of the GUI example `system_check`: short dumps, the system log and the qRFC queues in error. It changes nothing in the system. Tested on one SAP sandbox system.
 
-Runs with plain Windows Script Host on the SAP GUI COM controls. No other software and no AI is needed to run it.
+Runs with plain Windows Script Host on the SAP GUI COM controls. No other software and no AI is needed to run it. **It works like the GUI examples**: the same folders (`engine\`, `content\`, `system_parameters\`, `out\`), the same parameter layers, the same way to run one task alone and to validate, a run record and a report; only how SAP is reached differs (see "GUI and RFC examples work the same way" in the README of [example-projects](..)). The same project as a tool for an AI client over MCP is [`system_check_rfc_mcp`](../system_check_rfc_mcp).
 
 ## Requirements
 
