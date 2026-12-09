@@ -40,4 +40,4 @@ Function modules only; read-only (tasks that change data are not supported yet);
 
 ## Status
 
-Version 1. Verified on one sandbox system: smoke run and negative tests of the engine. Not yet verified on a second system or release.
+Initial version, under development.

@@ -82,7 +82,6 @@
     ],
 
     "blocks": [
-      { "name": "LOGON host is reserved", "replace": ["LOGON: \"per_call\"", "LOGON: \"host\""], "exit": 2, "contains": ["is reserved"] },
       { "name": "LOGON of the other engine", "replace": ["LOGON: \"per_call\"", "LOGON: \"open_session\""], "exit": 2, "contains": ["TOOL.LOGON must be"] },
       { "name": "MODE change is not supported", "replace": ["MODE: \"read\"", "MODE: \"change\""], "exit": 2, "contains": ["TOOL.MODE must be"] },
       { "name": "no SYSTEMS", "replace": ["SYSTEMS: [\"DEV\"],", ""], "exit": 2, "contains": ["TOOL.SYSTEMS must list"] },

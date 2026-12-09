@@ -166,8 +166,7 @@ var TM = (function () {
         if (!isArray(block.SYSTEMS) || block.SYSTEMS.length === 0) { p.push("TOOL.SYSTEMS must list the system ids the tool may run on, for example [\"DEV\"] or [\"DEV/100\"]"); }
         else { for (i = 0; i < block.SYSTEMS.length; i++) { if (typeof block.SYSTEMS[i] !== "string" || !/^[A-Z0-9]{3}(\/[0-9]{3})?$/.test(block.SYSTEMS[i])) { p.push("TOOL.SYSTEMS entry [" + block.SYSTEMS[i] + "] must look like DEV or DEV/100"); } } }
         if (env.kind === "rfc") {
-            if (block.LOGON === "host") { p.push("TOOL.LOGON \"host\" is reserved: this engine version supports \"per_call\" only"); }
-            else if (block.LOGON !== "per_call") { p.push("TOOL.LOGON must be \"per_call\""); }
+            if (block.LOGON !== "per_call") { p.push("TOOL.LOGON must be \"per_call\""); }
         } else if (block.LOGON !== "open_session") { p.push("TOOL.LOGON must be \"open_session\""); }
         if (typeof block.PUBLISH_ID !== "undefined" && typeof block.PUBLISH_ID !== "string") { p.push("TOOL.PUBLISH_ID must be text"); }
         if (typeof block.SELECT !== "undefined") {   // the tasks or steps the caller may choose to run alone

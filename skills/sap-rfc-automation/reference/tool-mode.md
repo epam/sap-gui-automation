@@ -41,7 +41,7 @@ In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
 | `NAME` | lower case letters, digits, `_` |
 | `MODE` | `"read"`. `"change"` is reserved and rejected in contract 1 |
 | `SYSTEMS` | required: the system ids the tool may run on, `"DEV"` (any client) or `"DEV/100"`; any other system is `NOT RUN` right after logon |
-| `LOGON` | `"per_call"`: a logon dialog on every call, the person present. `"host"` is reserved and rejected until a session host exists |
+| `LOGON` | `"per_call"`: a logon dialog on every call, the person present. |
 | `EXPOSE[]` | the parameters the caller may set; everything else is locked. `NAME` (`KEY` or `task.KEY`); number: `MIN`, `MAX`; text: `PATTERN` (a regular expression the author anchors; required, without one any text would be accepted); `REQUIRED: true`. System-specific parameters and list parameters cannot be exposed |
 | `SELECT` | optional: the tasks the caller may choose to run alone with `only=`; each must be a task of the scenario. Without `SELECT` the caller can run only the whole scenario |
 | `AS_TOOLS` | optional, for the tool builder: `"one"` (default: one run tool, the AI may choose tasks with `only`) or `"per_item"`: one MCP tool per task of `SELECT`, each runs only its task. The engine only checks the block: `per_item` needs `SELECT`, and every `EXPOSE` name must be written `task.NAME` with a task from `SELECT`, because a value belongs to one tool. Tasks are independent by design, so no further check is made |
