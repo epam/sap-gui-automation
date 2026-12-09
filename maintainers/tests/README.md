@@ -1,15 +1,15 @@
 # Tests
 
-**For maintainers of the engines; not needed to use the skills.** These are offline tests of three things only: the engines' **tool mode** (contract 1, see `reference\tool-mode.md` in each skill), the part that decides whether a call from an AI assistant or another program is accepted, the **publish and verify scripts** of the `sap-tool-builder` skill, and its **MCP server** (`adapter\mcp_server.ps1`). They need no SAP system and no logon: they check what the engines and the server do with a call before anything is run in SAP.
+**For maintainers of the engines; not needed to use the skills.** How the skills are built and why is in [`..\design.md`](..\design.md). These are offline tests of three things only: the engines' **tool mode** (contract 1, see `reference\tool-mode.md` in each skill), the part that decides whether a call from an AI assistant or another program is accepted, the **publish and verify scripts** of the `sap-tool-builder` skill, and its **MCP server** (`adapter\mcp_server.ps1`). They need no SAP system and no logon: they check what the engines and the server do with a call before anything is run in SAP.
 
 They do not test the steps or tasks that the skills help to build. Those depend on a real SAP system and are verified by their authors on a sandbox, as the skills describe.
 
 Run them after any change to an engine (`skills\*\engine\`):
 
 ```
-powershell -File tests\run_tests.ps1                 both engines, the lock, static checks
-powershell -File tests\run_tests.ps1 -Engine gui     one engine
-powershell -File tests\run_adapter_tests.ps1         the MCP server of a published tool (about 1 to 2 minutes)
+powershell -File maintainers\tests\run_tests.ps1                 both engines, the lock, static checks
+powershell -File maintainers\tests\run_tests.ps1 -Engine gui     one engine
+powershell -File maintainers\tests\run_adapter_tests.ps1         the MCP server of a published tool (about 1 to 2 minutes)
 ```
 
 Windows PowerShell 5.1 and `cscript` are enough. The runner copies each engine from `skills\` into a temporary folder together with a tiny fixture project, runs the cases, prints `PASS` or `FAIL` per case and exits with 1 if any case failed. Nothing is written outside the temporary folder (`-KeepScratch` keeps it for a look).

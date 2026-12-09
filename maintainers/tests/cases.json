@@ -11,7 +11,7 @@
 
   "rfc": {
     "engine": "skills/sap-rfc-automation/engine",
-    "fixture": "tests/fixtures/rfc",
+    "fixture": "maintainers/tests/fixtures/rfc",
     "okInput": ["callId=t-ok", "tool_demo.DAYS=2", "tool_demo.HOURS=6", "tool_demo.LABEL=morning check"],
     "normalValidate": { "exit": 0, "contains": ["OK:"] },
     "realRuns": [
@@ -117,7 +117,7 @@
 
   "gui": {
     "engine": "skills/sap-gui-automation/engine",
-    "fixture": "tests/fixtures/gui",
+    "fixture": "maintainers/tests/fixtures/gui",
     "okInput": ["callId=g-ok", "DATE_FROM=@today-3", "DAYS=2"],
     "normalValidate": { "exit": 0, "contains": ["VALIDATE:"] },
     "perItem": {

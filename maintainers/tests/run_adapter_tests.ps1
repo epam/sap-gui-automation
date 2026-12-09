@@ -3,10 +3,10 @@
 #   phase B: the same tool with a fake engine (fake_engine_runner.js) for long runs, polling, file reading, a lost worker, restart and a moved folder;
 #   phase C: a GUI tool (one engine process per call) with the fake engine;
 #   phase D: per-item tools (AS_TOOLS per_item); phase E: Stop tool of the tray menu (its flag file) stops the server and its worker; phase F: the tray icon starts and is removed.
-# Usage: powershell -File tests\run_adapter_tests.ps1   (about 4 minutes; writes only into a temp folder)
+# Usage: powershell -File maintainers\tests\run_adapter_tests.ps1   (about 4 minutes; writes only into a temp folder)
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$repo = Split-Path -Parent $here
+$repo = Split-Path -Parent (Split-Path -Parent $here)   # the repository root: this folder is maintainers\tests
 $builder = Join-Path $repo "skills\sap-tool-builder"
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $base = Join-Path $env:TEMP ("adapter_test_" + [guid]::NewGuid().ToString("N").Substring(0, 6))

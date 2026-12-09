@@ -1,10 +1,10 @@
 # Offline tests of tool mode (contract 1) for both engines. No SAP, no logon, nothing is written outside a temp folder.
-# Needs Windows PowerShell 5.1 and cscript. Usage:  powershell -File tests\run_tests.ps1 [-Engine all|rfc|gui] [-KeepScratch]
+# Needs Windows PowerShell 5.1 and cscript. Usage:  powershell -File maintainers\tests\run_tests.ps1 [-Engine all|rfc|gui] [-KeepScratch]
 # The cases are data (cases.json); the fixtures are tiny projects (fixtures\); the engines under test are the ones in skills\ (copied to a scratch folder).
 param([ValidateSet("all", "rfc", "gui", "builder")][string]$Engine = "all", [switch]$KeepScratch)
 $ErrorActionPreference = "Stop"
 $testsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$repo = Split-Path -Parent $testsDir
+$repo = Split-Path -Parent (Split-Path -Parent $testsDir)   # the repository root: this folder is maintainers\tests
 $cs = Join-Path $env:windir "System32\cscript.exe"
 $cases = Get-Content (Join-Path $testsDir "cases.json") -Raw | ConvertFrom-Json
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("sap_tool_tests_" + [guid]::NewGuid().ToString("N").Substring(0, 8))
@@ -141,7 +141,7 @@ function Test-Lock {
     Check "lock: the lock is released after a normal finish" (-not (Test-Path (Join-Path $out "tool.lock")))
 }
 
-# The real run path of the RFC engine without SAP: lib\rfc.js is replaced by a stand-in (tests\fixtures\rfc_stub), which counts logons and logoffs.
+# The real run path of the RFC engine without SAP: lib\rfc.js is replaced by a stand-in (maintainers\tests\fixtures\rfc_stub), which counts logons and logoffs.
 # The same requests (cases.json rfc.realRuns) are answered once per call (a logon for every call that gets that far) and by a serve-mode worker fed over its standard input (one logon for all).
 function Get-ResultOf([string]$project, [string]$callId) {
     foreach ($rf in @(Get-ChildItem (Join-Path $project "out") -Recurse -Filter "result.json" -ErrorAction SilentlyContinue)) {
@@ -164,7 +164,7 @@ function Assert-RealRun([string]$label, $c, $res) {
 function New-StubProject([string]$name) {
     $def = $cases.rfc
     $p = New-Project $name $def
-    Copy-Item (Join-Path $repo "tests\fixtures\rfc_stub\rfc.js") (Join-Path $p "engine\lib\rfc.js") -Force
+    Copy-Item (Join-Path $testsDir "fixtures\rfc_stub\rfc.js") (Join-Path $p "engine\lib\rfc.js") -Force
     New-Item -ItemType Directory -Path (Join-Path $p "in") -Force | Out-Null
     return $p
 }
