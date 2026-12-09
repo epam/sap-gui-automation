@@ -1,6 +1,6 @@
 # Tool mode (reference, contract 1)
 
-Tool mode lets another program, typically an AI assistant, run a project as a **tool**: it hands over parameter values in a file, the engine checks them, runs the scenario in the open SAP GUI session and writes a short machine-readable result next to the usual evidence (log, screen dumps). The engine does all of it; no AI is needed at run time. Turning a verified project into a tool (the `TOOL` block, publishing, the adapter text for the assistant) is a later stage and is not described here. The same contract is implemented by the RFC automation engine; this page is the SAP GUI engine.
+Tool mode lets another program, typically an AI assistant, run a project as a **tool**: it hands over parameter values in a file, the engine checks them, runs the scenario in the open SAP GUI session and writes a short machine-readable result next to the usual evidence (log, screen dumps). The engine does all of it; no AI is needed at run time. Turning a verified project into a tool (the `TOOL` block, publishing, the MCP server) is done by the `sap-tool-builder` skill and is not described here. The same contract is implemented by the RFC automation engine; this page is the SAP GUI engine.
 
 Without `/tool` the engine behaves as before, with one safety check that applies to every real run (see the end).
 

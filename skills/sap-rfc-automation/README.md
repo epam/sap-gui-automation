@@ -32,7 +32,7 @@ Results go to `out\run_<time>\`: `report.html`, `run.json`, `trace.log`, `consol
 
 A task may call only the function modules it declares in `FUNCTION_MODULES` with `ACCESS: "read"`; the engine refuses any other call.
 
-**Tool mode** (`runner.js /tool /in:<file>`, engine 0.4) lets an AI assistant or another program run a project as a tool: the values come from an input file and are checked against a `TOOL` block in `scenario.js` before anything is touched, there are no pop-ups, and a short `result.json` and a ledger line are written next to the usual evidence. See `reference\tool-mode.md`. Building a tool from a verified project (the `TOOL` block, publishing, the assistant's instructions) is a later stage.
+**Tool mode** (`runner.js /tool /in:<file>`, engine 0.4) lets an AI assistant or another program run a project as a tool: the values come from an input file and are checked against a `TOOL` block in `scenario.js` before anything is touched, there are no pop-ups, and a short `result.json` and a ledger line are written next to the usual evidence. See `reference\tool-mode.md`. Building a tool from a verified project (the `TOOL` block, publishing it as a folder with its own small local MCP server) is the job of the `sap-tool-builder` skill.
 
 ## Limits
 
