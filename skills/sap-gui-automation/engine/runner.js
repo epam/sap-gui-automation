@@ -1293,6 +1293,7 @@ function toolStart() {
     if (list.length === 0) {
         addAll(TOOL_PROBLEMS, TM.checkValues(TOOL_BLOCK, TOOL_IN.values, TOOL_ENV));
         addAll(TOOL_PROBLEMS, TM.checkOnly(TOOL_BLOCK, TOOL_IN.only, TOOL_ENV));
+        addAll(TOOL_PROBLEMS, TM.checkScreenshots(TOOL_BLOCK, TOOL_IN.screenshots));
     }
     if (TOOL_PROBLEMS.length === 0) { ARGS.cli = TOOL_IN.values; TOOL_ONLY = TOOL_IN.only; }
 
@@ -1316,7 +1317,7 @@ function toolStart() {
     if (TOOL_IN.identify) { WScript.Quit(TM.finish("IDENTIFIED", { summary: TM.describeSystem(TOOL_SYSTEM) + ". Nothing was run.", system: TOOL_SYSTEM })); }
     pinProblem = TM.pinProblem(TOOL_IN, TOOL_SYSTEM);   // a run only on the system the person confirmed
     if (pinProblem !== "") { toolReject("NOT RUN", [pinProblem]); }
-    TOOL_NO_SHOTS = TOOL_BLOCK.SCREENSHOTS !== true;
+    TOOL_NO_SHOTS = !TM.takesScreenshots(TOOL_BLOCK, TOOL_IN.screenshots);
     for (k in TOOL_IN.values) { if (CK.has(TOOL_IN.values, k)) { shown.push(k + "=" + TOOL_IN.values[k]); } }
     log("[tool] " + TOOL_BLOCK.NAME + ", call " + TOOL_IN.callId + " on " + who.sid + "/" + who.client + " as " + who.user + "; values from the caller: " + (shown.length > 0 ? shown.join(", ") : "none") + "; screenshots " + (TOOL_NO_SHOTS ? "off" : "on"));
 }

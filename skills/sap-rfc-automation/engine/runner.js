@@ -231,6 +231,8 @@ function toolReadCall() {
         for (i = 0; i < list.length; i++) { TOOL_PROBLEMS.push(list[i]); }
         list = TM.checkOnly(TOOL_BLOCK, TOOL_IN.only, TOOL_ENV);
         for (i = 0; i < list.length; i++) { TOOL_PROBLEMS.push(list[i]); }
+        list = TM.checkScreenshots(TOOL_BLOCK, TOOL_IN.screenshots);
+        for (i = 0; i < list.length; i++) { TOOL_PROBLEMS.push(list[i]); }
     }
     if (TOOL_PROBLEMS.length === 0) { ARGS.cli = TOOL_IN.values; selectTasks(TOOL_IN.only); }
 }

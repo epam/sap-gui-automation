@@ -214,11 +214,14 @@ for (rr = 0; rr < ROWS.length; rr++) {
 
 // ---- helpers: the screens captured by a step, input-field values and grids read from their dumps
 function listCaptures(capDir) {
-    var res = [], dd = capDir + "\\screen_dumps", fe, mm;
+    var res = [], dd = capDir + "\\screen_dumps", fe, mm, shot;
     if (!fso.FolderExists(dd)) { return res; }
     for (fe = new Enumerator(fso.GetFolder(dd).Files); !fe.atEnd(); fe.moveNext()) {
         mm = /_(\d\d)_(.+)\.txt$/.exec(fe.item().Name);
-        if (mm) { res.push({ n: mm[1], label: mm[2].replace(/_/g, " "), dump: fe.item().Path, shot: capDir + "\\screens\\" + fe.item().Name.replace(/\.txt$/, ".png") }); }
+        if (mm) {
+            shot = capDir + "\\screens\\" + fe.item().Name.replace(/\.txt$/, ".png");   // a run without screenshots (tool mode) has none: then only the dump is linked
+            res.push({ n: mm[1], label: mm[2].replace(/_/g, " "), dump: fe.item().Path, shot: fso.FileExists(shot) ? shot : "" });
+        }
     }
     res.sort(function (a, b) { return a.n < b.n ? -1 : (a.n > b.n ? 1 : 0); });
     return res;
@@ -300,7 +303,7 @@ function detailsHtml(stp, cfg) {
     if (cfg.gallery) {
         o.push("<details><summary>Screens (" + caps.length + ") - click to show</summary>");
         for (a = 0; a < caps.length; a++) {
-            o.push("<div class=\"small mut\">" + esc(caps[a].label) + " &middot; <a href=\"" + rel(caps[a].dump) + "\">screen dump</a></div><a href=\"" + rel(caps[a].shot) + "\"><img loading=\"lazy\" alt=\"" + esc(caps[a].label) + "\" src=\"" + rel(caps[a].shot) + "\"></a>");
+            o.push("<div class=\"small mut\">" + esc(caps[a].label) + " &middot; <a href=\"" + rel(caps[a].dump) + "\">screen dump</a></div>" + (caps[a].shot === "" ? "" : "<a href=\"" + rel(caps[a].shot) + "\"><img loading=\"lazy\" alt=\"" + esc(caps[a].label) + "\" src=\"" + rel(caps[a].shot) + "\"></a>"));
         }
         o.push("</details>");
     }

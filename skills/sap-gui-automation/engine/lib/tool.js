@@ -78,12 +78,12 @@ var TM = (function () {
     tm.json = json;
 
     // ---------- the input file: KEY=VALUE lines ----------
-    // Returns { values: { KEY: "text" }, callId: "", only: [names], confirm: "", identify: false, problems: [] }. Only ASCII, at most 100 lines of 256 characters, a repeated key is a problem.
-    // The reserved keys callId, only, confirm and identify are not parameter values. only = a comma separated list of the tasks or steps to run (empty list = everything).
+    // Returns { values: { KEY: "text" }, callId: "", only: [names], confirm: "", identify: false, screenshots: false, problems: [] }. Only ASCII, at most 100 lines of 256 characters, a repeated key is a problem.
+    // The reserved keys callId, only, confirm, identify and screenshots are not parameter values. only = a comma separated list of the tasks or steps to run (empty list = everything).
     // confirm = SID/CLIENT/USER of the system the person confirmed: a real run happens only when it equals the live system (pinProblem). identify=true = say which system
-    // this tool would use and run nothing (the person is shown it before confirming).
+    // this tool would use and run nothing (the person is shown it before confirming). screenshots=true = the person wants screenshots in this run (checkScreenshots).
     tm.readInput = function (path) {
-        var r = { values: {}, callId: "", only: [], confirm: "", identify: false, problems: [] }, text, lines, i, line, m, key, val, n = 0, j, code, onlySeen = false, names, seenName, confirmSeen = false, identifySeen = false, k, others = false;
+        var r = { values: {}, callId: "", only: [], confirm: "", identify: false, screenshots: false, problems: [] }, text, lines, i, line, m, key, val, n = 0, j, code, onlySeen = false, names, seenName, confirmSeen = false, identifySeen = false, shotsSeen = false, k, others = false;
         if (path === "") { r.problems.push("/in:<file> is required in tool mode"); return r; }
         if (!fso.FileExists(path)) { r.problems.push("input file not found: " + path); return r; }
         if (fso.GetFile(path).Size > 65536) { r.problems.push("input file is larger than 64 KB"); return r; }
@@ -138,11 +138,18 @@ var TM = (function () {
                 r.identify = true;
                 continue;
             }
+            if (key === "screenshots") {
+                if (shotsSeen) { r.problems.push("screenshots is given twice"); continue; }
+                shotsSeen = true;
+                if (val !== "true") { r.problems.push("screenshots must be true (or leave the line out)"); continue; }
+                r.screenshots = true;
+                continue;
+            }
             if (has(r.values, key)) { r.problems.push(key + " is given twice"); continue; }
             r.values[key] = val;
         }
         for (k in r.values) { if (has(r.values, k)) { others = true; } }
-        if (r.identify && (others || r.only.length > 0 || r.confirm !== "")) { r.problems.push("identify asks for the system only: no other line than callId"); }
+        if (r.identify && (others || r.only.length > 0 || r.confirm !== "" || r.screenshots)) { r.problems.push("identify asks for the system only: no other line than callId"); }
         if (r.callId === "") { r.problems.push("callId is required (a line callId=<up to 64 characters of letters, digits, _ . ->)"); }
         else if (!/^[A-Za-z0-9_.\-]{1,64}$/.test(r.callId)) { r.problems.push("callId must be 1 to 64 characters of letters, digits, _ . -"); }
         return r;
@@ -169,6 +176,10 @@ var TM = (function () {
             if (block.LOGON !== "per_call") { p.push("TOOL.LOGON must be \"per_call\""); }
         } else if (block.LOGON !== "open_session") { p.push("TOOL.LOGON must be \"open_session\""); }
         if (typeof block.PUBLISH_ID !== "undefined" && typeof block.PUBLISH_ID !== "string") { p.push("TOOL.PUBLISH_ID must be text"); }
+        if (typeof block.SCREENSHOTS !== "undefined") {   // GUI only: false (default) none, "on_request" only when the person asks for them, true always
+            if (env.kind === "rfc") { p.push("TOOL.SCREENSHOTS is for SAP GUI tools only (an RFC tool takes no screenshots)"); }
+            else if (block.SCREENSHOTS !== true && block.SCREENSHOTS !== false && block.SCREENSHOTS !== "on_request") { p.push("TOOL.SCREENSHOTS must be false, \"on_request\" or true"); }
+        }
         if (typeof block.SELECT !== "undefined") {   // the tasks or steps the caller may choose to run alone
             if (!isArray(block.SELECT) || block.SELECT.length === 0) { p.push("TOOL.SELECT must be a non-empty list of " + noun + " names (leave it out when the caller may run only the whole scenario)"); }
             else {
@@ -249,6 +260,14 @@ var TM = (function () {
         }
         return p;
     };
+
+    // screenshots=true is accepted only when the tool offers screenshots on request (TOOL.SCREENSHOTS "on_request"). Returns a list of problems.
+    tm.checkScreenshots = function (block, wanted) {
+        if (wanted && block.SCREENSHOTS !== "on_request") { return ["this tool does not offer screenshots on request: leave the screenshots line out"]; }
+        return [];
+    };
+    // Are screenshots taken in this call? always (true), or on request when the caller asked.
+    tm.takesScreenshots = function (block, wanted) { return block.SCREENSHOTS === true || (block.SCREENSHOTS === "on_request" && wanted === true); };
 
     // The system the person is shown and confirms: info = { sid, client, user, host }.
     tm.identityOf = function (info) { return info.sid + "/" + info.client + "/" + info.user; };

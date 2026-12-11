@@ -308,6 +308,74 @@ $r = CallTool $s "fixture_tool" @{ DAYS = 1 }
 Check ((Text $r).StartsWith("STATUS NOT RUN") -and (Text $r).Contains("the system changed")) "another session than the confirmed one: the run is refused"
 $null = Stop-Server $s
 
+Write-Host "report and screenshots: what the AI is told, and the person's choice at confirm"
+$guiList = $list   # phase C: the GUI tool without a report
+$connectText = (($list | Where-Object { $_.name -eq "fixture_tool_connect" }).description)
+Check ($connectText.Contains("takes no screenshots") -and -not $connectText.Contains("Remind the person once")) "a GUI tool without screenshots tells the AI there are none; without a report there is no report reminder"
+Check ($null -eq ($list | Where-Object { $_.name -eq "fixture_tool_confirm" }).inputSchema.properties.screenshots) "its confirm tool has no screenshots parameter"
+Remove-Item (Join-Path $guiFake "fake_system.txt") -ErrorAction SilentlyContinue   # phase C left the changed system there
+$s = Start-Server $guiFake 2
+$null = CallTool $s "fixture_tool_connect" @{}
+$r = CallTool $s "fixture_tool_confirm" @{ system = "DEV"; client = "100"; user = "TESTER"; screenshots = $true }
+Check ($r.isError -eq $true -and (Text $r).Contains("does not offer screenshots")) "screenshots at confirm are refused when the tool offers none"
+$null = CallTool $s "fixture_tool_confirm" @{ system = "DEV"; client = "100"; user = "TESTER" }
+$r = CallTool $s "fixture_tool" @{ DAYS = 1 }
+Check ((Text $r).Contains('"kind": "report"') -or (Text $r).Contains('"kind":"report"')) "the report is listed in the result files (folder plus path), not announced in the answer"
+Check ((-not (Text $r).Contains("REPORT:")) -and (-not (Text $r).Contains("SCREENSHOTS:"))) "a run answer says nothing extra about the report or the screenshots"
+$r2 = CallTool $s "fixture_tool_file" @{ run_id = (Get-RunIdOf $r); path = "report.html" }
+Check ($r2.isError -eq $true -and (Text $r2).Contains("for the person")) "the file tool does not serve the HTML report"
+$null = Stop-Server $s
+
+$guiShotsTool = Publish-Fixture "gui_shots" "sap-gui-automation" "fixtures\gui" $false @('SCREENSHOTS: false', 'SCREENSHOTS: "on_request"', 'PARAMS: {},', 'PARAMS: {}, REPORT: true,')
+$guiShotsFake = Copy-WithFakeEngine $guiShotsTool "gui_shots_fake"
+# A stand-in for Explorer: it writes its arguments into a file, so no window opens.
+$openerFile = Join-Path $base "opener.cmd"
+$openedFile = Join-Path $base "opened.txt"
+[System.IO.File]::WriteAllText($openerFile, "@echo %* > `"$openedFile`"`r`n", [System.Text.Encoding]::ASCII)
+$env:MCP_OPEN_COMMAND = $openerFile
+$s = Start-Server $guiShotsFake 2
+Remove-Item Env:\MCP_OPEN_COMMAND
+$list = (Ask $s "tools/list" @{}).result.tools
+Check (-not (@($guiList | ForEach-Object { $_.name }) -contains "fixture_tool_open")) "a tool whose project builds no report has no open tool"
+$openTool = $list | Where-Object { $_.name -eq "fixture_tool_open" }
+Check ($null -ne $openTool -and $openTool.annotations.readOnlyHint -eq $false -and $openTool.inputSchema.required -contains "run_id") "a tool with a report has an open tool (run_id, not marked read-only)"
+$confirmTool = $list | Where-Object { $_.name -eq "fixture_tool_confirm" }
+Check ($confirmTool.inputSchema.properties.screenshots.type -eq "boolean" -and -not (@($confirmTool.inputSchema.required) -contains "screenshots")) "a tool with screenshots on request: confirm has an optional boolean screenshots"
+Check ($null -eq ($list | Where-Object { $_.name -eq "fixture_tool" }).inputSchema.properties.screenshots) "the run tool has no screenshots parameter: only the person's answer at confirm switches them on"
+$r = CallTool $s "fixture_tool_connect" @{}
+$connectRunId = Get-RunIdOf $r
+Check ((Text $r).Contains("NEXT STEP") -and (Text $r).Contains("ask whether they want screenshots")) "connect tells the AI to ask the person about screenshots together with the system"
+Check ((Text $r).Contains("Remind the person once") -and (Text $r).Contains("fixture_tool_open")) "a tool whose project builds a report: connect tells the AI to remind the person once, offer it at the end and open it with the open tool"
+Check (($list | Where-Object { $_.name -eq "fixture_tool" }).description.Contains("Do not mention it after each run")) "the run tool says not to mention the report after each run"
+$r = CallTool $s "fixture_tool_confirm" @{ system = "DEV"; client = "100"; user = "TESTER"; screenshots = $true }
+Check ((Text $r).StartsWith("Confirmed: DEV/100/TESTER") -and (Text $r).Contains("Screenshots in the runs of this session: on")) "confirm with screenshots true: on for the session"
+$r = CallTool $s "fixture_tool" @{ DAYS = 1 }
+Check ((Get-InputOf $r) -eq ("callId=" + (Get-RunIdOf $r) + "`r`nconfirm=DEV/100/TESTER`r`nscreenshots=true`r`nDAYS=1`r`n")) "every run of the session carries screenshots=true"
+$r = CallTool $s "fixture_tool" @{ "screenshots" = $true }
+Check ($r.isError -eq $true -and (Text $r).Contains("not a parameter")) "the caller of a run tool cannot switch screenshots on"
+$r = CallTool $s "fixture_tool_confirm" @{ system = "DEV"; client = "100"; user = "TESTER"; screenshots = $false }
+Check ((Text $r).Contains("Screenshots in the runs of this session: off")) "confirming again with false switches them off"
+$r = CallTool $s "fixture_tool" @{ DAYS = 1 }
+Check (-not (Get-InputOf $r).Contains("screenshots")) "a run after that carries no screenshots line"
+$null = CallTool $s "fixture_tool_confirm" @{ system = "DEV"; client = "100"; user = "TESTER"; screenshots = $true }
+$null = CallTool $s "fixture_tool_close" @{}
+$null = Confirm-Tool $s
+$r = CallTool $s "fixture_tool" @{ DAYS = 1 }
+Check (-not (Get-InputOf $r).Contains("screenshots")) "a new session starts with screenshots off again"
+$openRun = Get-RunIdOf $r
+$r = CallTool $s "fixture_tool_open" @{ run_id = $openRun }
+$waited = 0
+while (-not (Test-Path $openedFile) -and $waited -lt 20) { Start-Sleep -Milliseconds 250; $waited++ }
+$opened = if (Test-Path $openedFile) { [System.IO.File]::ReadAllText($openedFile) } else { "" }
+Check ((-not $r.isError) -and (Text $r).Contains("Opened Windows Explorer") -and $opened.Contains("/select,") -and $opened.Contains("run_stub_" + $openRun) -and $opened.Contains("report.html")) "open starts Explorer on the report of that run (the path comes from its result)"
+$r = CallTool $s "fixture_tool_open" @{ run_id = $connectRunId }
+Check ($r.isError -eq $true -and (Text $r).Contains("no HTML report")) "open for a run without a report is refused"
+$r = CallTool $s "fixture_tool_open" @{ run_id = "..\..\x" }
+Check ($r.isError -eq $true) "open with a run_id that has path characters is refused"
+$r = CallTool $s "fixture_tool_open" @{ run_id = "20200101-000000-aaa" }
+Check ($r.isError -eq $true -and (Text $r).Contains("Unknown run_id")) "open for an unknown run is refused"
+$null = Stop-Server $s
+
 Write-Host "phase D: per-item tools (AS_TOOLS per_item), real engine and stand-in library"
 $perItem = $cases.rfc.perItem
 $tool2 = Publish-Fixture "item" "sap-rfc-automation" "fixtures\rfc" $true $perItem.replace

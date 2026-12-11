@@ -57,7 +57,7 @@ var SCENARIO = {
     //     PUBLISH_ID: "{{publish id}}",
     //     SELECT: ["{{STEP}}"],   // optional: the steps the caller may run alone (only=...); only independent steps
     //     AS_TOOLS: "one",   // optional: "per_item" = one MCP tool per step of SELECT; then every EXPOSE name must be written step.NAME
-    //     SCREENSHOTS: false,
+    //     SCREENSHOTS: "on_request",   // false = never (default), "on_request" = only when the person asks at confirmation, true = always
     //     EXPOSE: [
     //         { NAME: "{{DATE_FROM}}", PATTERN: "^@today(-[0-9]{1,2})?$", MEANING: "{{what it is, format, default}}" }
     //     ],

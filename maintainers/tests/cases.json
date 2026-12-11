@@ -64,7 +64,11 @@
       { "name": "identify given twice", "input": ["callId=t", "identify=true", "identify=true"], "exit": 2, "contains": ["identify is given twice"] },
       { "name": "confirm with a value", "input": ["callId=t", "confirm=DEV/100/TESTER", "tool_demo.DAYS=2"], "exit": 0, "contains": ["are valid"] },
       { "name": "confirm in the wrong form", "input": ["callId=t", "confirm=dev/100"], "exit": 2, "contains": ["confirm must look like SID/CLIENT/USER"] },
-      { "name": "confirm given twice", "input": ["callId=t", "confirm=DEV/100/TESTER", "confirm=DEV/100/TESTER"], "exit": 2, "contains": ["confirm is given twice"] }
+      { "name": "confirm given twice", "input": ["callId=t", "confirm=DEV/100/TESTER", "confirm=DEV/100/TESTER"], "exit": 2, "contains": ["confirm is given twice"] },
+      { "name": "screenshots: an RFC tool offers none", "input": ["callId=t", "screenshots=true"], "exit": 2, "contains": ["does not offer screenshots on request"] },
+      { "name": "screenshots must be true", "input": ["callId=t", "screenshots=yes"], "exit": 2, "contains": ["screenshots must be true"] },
+      { "name": "screenshots given twice", "input": ["callId=t", "screenshots=true", "screenshots=true"], "exit": 2, "contains": ["screenshots is given twice"] },
+      { "name": "identify with screenshots", "input": ["callId=t", "identify=true", "screenshots=true"], "exit": 2, "contains": ["identify asks for the system only"] }
     ],
 
     "options": [
@@ -87,6 +91,7 @@
       { "name": "no SYSTEMS", "replace": ["SYSTEMS: [\"DEV\"],", ""], "exit": 2, "contains": ["TOOL.SYSTEMS must list"] },
       { "name": "bad system id", "replace": ["SYSTEMS: [\"DEV\"]", "SYSTEMS: [\"dev\"]"], "exit": 2, "contains": ["must look like"] },
       { "name": "contract 2", "replace": ["CONTRACT: 1", "CONTRACT: 2"], "exit": 2, "contains": ["TOOL.CONTRACT must be"] },
+      { "name": "SCREENSHOTS in an RFC tool block", "replace": ["MODE: \"read\"", "MODE: \"read\", SCREENSHOTS: \"on_request\""], "exit": 2, "contains": ["for SAP GUI tools only"] },
       { "name": "system-specific parameter exposed", "replace": ["{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 },", "{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 }, { NAME: \"tool_demo.OFFSET\", MIN: 0, MAX: 5 },"], "exit": 2, "contains": ["is system-specific"] },
       { "name": "unknown parameter exposed", "replace": ["{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 },", "{ NAME: \"tool_demo.DAYS\", MIN: 1, MAX: 7 }, { NAME: \"tool_demo.NOPE\", MIN: 0, MAX: 5 },"], "exit": 2, "contains": ["is not a parameter of the"] },
       { "name": "text parameter without PATTERN", "replace": ["{ NAME: \"tool_demo.LABEL\", PATTERN: \"^[A-Za-z0-9 _-]{1,20}$\" }", "{ NAME: \"tool_demo.LABEL\" }"], "exit": 2, "contains": ["needs a PATTERN"] },
@@ -155,7 +160,10 @@
       { "name": "identify with a value", "input": ["callId=g", "identify=true", "DAYS=2"], "exit": 2, "contains": ["identify asks for the system only"] },
       { "name": "identify must be true", "input": ["callId=g", "identify=yes"], "exit": 2, "contains": ["identify must be true"] },
       { "name": "confirm with a value", "input": ["callId=g", "confirm=DEV/100/TESTER", "DAYS=2"], "exit": 0, "contains": ["are valid"] },
-      { "name": "confirm in the wrong form", "input": ["callId=g", "confirm=dev/100"], "exit": 2, "contains": ["confirm must look like SID/CLIENT/USER"] }
+      { "name": "confirm in the wrong form", "input": ["callId=g", "confirm=dev/100"], "exit": 2, "contains": ["confirm must look like SID/CLIENT/USER"] },
+      { "name": "screenshots=true: the tool has SCREENSHOTS false", "input": ["callId=g", "screenshots=true"], "exit": 2, "contains": ["does not offer screenshots on request"] },
+      { "name": "screenshots must be true", "input": ["callId=g", "screenshots=1"], "exit": 2, "contains": ["screenshots must be true"] },
+      { "name": "identify with screenshots", "input": ["callId=g", "identify=true", "screenshots=true"], "exit": 2, "contains": ["identify asks for the system only"] }
     ],
 
     "options": [
@@ -174,6 +182,9 @@
       { "name": "no SYSTEMS", "replace": ["SYSTEMS: [\"DEV\"],", ""], "exit": 2, "contains": ["TOOL.SYSTEMS must list"] },
       { "name": "bad system id", "replace": ["SYSTEMS: [\"DEV\"]", "SYSTEMS: [\"dev\"]"], "exit": 2, "contains": ["must look like"] },
       { "name": "contract 2", "replace": ["CONTRACT: 1", "CONTRACT: 2"], "exit": 2, "contains": ["TOOL.CONTRACT must be"] },
+      { "name": "SCREENSHOTS on_request accepts screenshots=true", "replace": ["SCREENSHOTS: false", "SCREENSHOTS: \"on_request\""], "input": ["callId=g", "screenshots=true"], "exit": 0, "contains": ["are valid"] },
+      { "name": "SCREENSHOTS true does not take screenshots=true (always on, nothing to ask)", "replace": ["SCREENSHOTS: false", "SCREENSHOTS: true"], "input": ["callId=g", "screenshots=true"], "exit": 2, "contains": ["does not offer screenshots on request"] },
+      { "name": "SCREENSHOTS is none of false, on_request, true", "replace": ["SCREENSHOTS: false", "SCREENSHOTS: \"sometimes\""], "exit": 2, "contains": ["TOOL.SCREENSHOTS must be"] },
       { "name": "technical parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"TRANSACTION\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is locked"] },
       { "name": "list parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"NAMES\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is a list"] },
       { "name": "system-specific (CHANGE_ME) parameter exposed", "replace": ["{ NAME: \"DATE_FROM\", PATTERN: \"^@today(-[0-9]{1,2})?$\" },", "{ NAME: \"SYSTEM_VALUE\", PATTERN: \"^x$\" },"], "exit": 2, "contains": ["is system-specific"] },
