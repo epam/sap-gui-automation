@@ -37,7 +37,7 @@ Finished tools to read and to copy the pattern from are in [`example-projects`](
 
 ## Requirements
 
-Windows, 64-bit, Windows PowerShell 5.1, a project with the engine of the current automation skill (RFC engine 0.4 or GUI engine 2.13, or newer), an MCP client that can start a local stdio server. Read-only tools only.
+Windows, 64-bit, Windows PowerShell 5.1, a project with the engine of the current automation skill (RFC engine 0.4 or GUI engine 2.13, or newer), an MCP client that can start a local stdio server. Read-only tools only: both engines refuse a tool whose `TOOL` block is not declared `MODE: "read"`; the RFC engine also refuses function modules declared `"write"`. These checks cover the declaration, not what a step or function module really does on SAP.
 
 ## Install
 
