@@ -222,6 +222,25 @@ function Test-RealRuns {
     if (-not $worker.HasExited) { Stop-Process -Id $worker.Id -Force }
 }
 
+# TOOL.SYSTEMS after the logon (identify, RFC engine with the stand-in library): "DEV" allows every client, "DEV/200" only client 200. lib\tool.js is the same in both engines.
+function Test-Systems {
+    Write-Host ""
+    Write-Host "== allowed systems (TOOL.SYSTEMS): SID alone or SID/CLIENT"
+    $n = 0
+    foreach ($c in $cases.systems) {
+        $n++
+        $project = New-StubProject ("stub_systems" + $n)
+        $scenario = Join-Path $project "content\scenario.js"
+        [System.IO.File]::WriteAllText($scenario, [System.IO.File]::ReadAllText($scenario).Replace('SYSTEMS: ["DEV"]', "SYSTEMS: [" + $c.systems + "]"), [System.Text.Encoding]::ASCII)
+        [System.IO.File]::WriteAllText((Join-Path $project "fake_system.txt"), $c.live, [System.Text.Encoding]::ASCII)
+        $f = Join-Path $project "in\y.txt"
+        Write-InputFile $f @(("callId=y" + $n), "identify=true")
+        $null = Invoke-Runner $project @("/tool", "/in:$f")
+        $expect = [pscustomobject]@{ status = $c.status; contains = $(if ($c.status -eq "NOT RUN") { @("is not in TOOL.SYSTEMS", "nothing was run") } else { @() }) }
+        Assert-RealRun ("systems: " + $c.name) $expect (Get-ResultOf $project ("y" + $n))
+    }
+}
+
 function Test-Pin {
     Write-Host ""
     Write-Host "== system pin (lib\tool.js): a run only on the system the person confirmed"
@@ -268,10 +287,12 @@ function Test-Builder {
         $tail = $mcp.tools.Count - 1
         Check ($key + " builder: tools are annotated: run, result and file only read; connect, confirm and close change the session") (($mcp.tools[2].annotations.readOnlyHint -eq $true) -and ($mcp.tools[$tail - 1].annotations.readOnlyHint -eq $true) -and ($mcp.tools[$tail - 2].annotations.readOnlyHint -eq $true) -and ($mcp.tools[0].annotations.readOnlyHint -eq $false) -and ($mcp.tools[1].annotations.readOnlyHint -eq $false) -and ($mcp.tools[$tail].annotations.readOnlyHint -eq $false))
         Check ($key + " builder: the run tool description tells the AI not to replace a check that was NOT RUN by another tool") ($mcp.tools[2].description -match "do not replace the check by another tool or method unless the person agrees")
+        $addHint = "SYSTEMS in the TOOL block of " + (Get-Item $proj).FullName + "\content\scenario.js"
+        Check ($key + " builder: connect and the run tool tell the AI how a system that is not allowed is added, with the project path") ($mcp.tools[0].description.Contains($addHint) -and $mcp.tools[2].description.Contains($addHint) -and $mcp.tools[2].description.Contains("Allowed systems: DEV"))
         $manifestPaths = @((Get-Content (Join-Path $tool "tool_manifest.json") -Raw | ConvertFrom-Json).files | ForEach-Object { $_.path })
         Check ($key + " builder: the adapter files are in the manifest") (($manifestPaths -contains "mcp_server.ps1") -and ($manifestPaths -contains "monitor.ps1") -and ($manifestPaths -contains "mcp_tools.json"))
         $readmeText = [System.IO.File]::ReadAllText((Join-Path $tool "README.txt"))
-        Check ($key + " builder: README.txt has its lines and the client configuration") ((($readmeText -split "`r`n").Count -gt 20) -and ($readmeText -match '"mcpServers"') -and ($readmeText -match 'system_parameters\\DEV'))
+        Check ($key + " builder: README.txt has its lines and the client configuration") ((($readmeText -split "`r`n").Count -gt 20) -and ($readmeText -match '"mcpServers"') -and ($readmeText -match 'system_parameters\\DEV') -and $readmeText.Contains("no wildcard") -and $readmeText.Contains($addHint))
         $configBlock = [regex]::Match($readmeText, '(?s)(?<=\r\n)  \{\r\n    "mcpServers".*?\r\n  \}(?=\r\n)').Value -replace '(?m)^  ', ''
         $configJson = $null
         try { $configJson = $configBlock | ConvertFrom-Json } catch { }
@@ -393,7 +414,7 @@ try {
     Test-Static
     if ($Engine -eq "all" -or $Engine -eq "rfc") { Test-Engine "rfc" }
     if ($Engine -eq "all" -or $Engine -eq "gui") { Test-Engine "gui" }
-    if ($Engine -eq "all" -or $Engine -eq "rfc") { Test-RealRuns }
+    if ($Engine -eq "all" -or $Engine -eq "rfc") { Test-RealRuns; Test-Systems }
     if ($Engine -eq "all") { Test-Lock; Test-Pin; Test-Examples }
     if ($Engine -eq "all" -or $Engine -eq "builder") { Test-Builder }
 }

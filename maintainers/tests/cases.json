@@ -9,6 +9,13 @@
     { "name": "another user: refused", "confirm": "DEV/100/TESTER", "live": "DEV/100/OTHER", "contains": "the system changed" }
   ],
 
+  "systems": [
+    { "name": "SID alone: every client is allowed", "systems": "\"DEV\"", "live": "DEV/200/TESTER", "status": "IDENTIFIED" },
+    { "name": "SID/CLIENT: that client is allowed", "systems": "\"DEV/200\"", "live": "DEV/200/TESTER", "status": "IDENTIFIED" },
+    { "name": "SID/CLIENT: another client is NOT RUN", "systems": "\"DEV/100\"", "live": "DEV/200/TESTER", "status": "NOT RUN" },
+    { "name": "another system is NOT RUN", "systems": "\"QAS\", \"DEV/100\"", "live": "PRD/100/TESTER", "status": "NOT RUN" }
+  ],
+
   "rfc": {
     "engine": "skills/sap-rfc-automation/engine",
     "fixture": "maintainers/tests/fixtures/rfc",
