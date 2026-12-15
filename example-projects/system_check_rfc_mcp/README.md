@@ -1,12 +1,12 @@
 # System check over RFC as an MCP tool - SAP automation
 
-> **Example generated with the [sap-tool-builder skill](../../skills/sap-tool-builder).** It is the RFC example [`system_check_rfc`](../system_check_rfc) published as a tool for an AI client. `basis_checks\` is exactly what `publish_tool.ps1` writes; it carries the RFC engine 0.4 (the one with tool mode) and the fourteen tasks of `system_check_rfc` in a newer version: each answer also carries the rule it was judged by, the assumptions and limits, the parameters in effect and the time zone of the system clock. Review it and test it on a sandbox before use. See the README of [example-projects](..) for how the examples are organized.
+> **Example generated with the [sap-tool-builder skill](../../skills/sap-tool-builder).** It is the RFC example [`system_check_rfc`](../system_check_rfc) published as a tool for an AI client. `basis_checks\` is exactly what `publish_tool.ps1` writes; it carries the RFC engine 0.4 (the one with tool mode) the fourteen tasks of `system_check_rfc` in a newer version, and two more tasks that only read profile parameters (`instance_params`, `rz10_profiles`); each answer also carries the rule it was judged by, the assumptions and limits, the parameters in effect and the time zone of the system clock. Review it and test it on a sandbox before use. See the README of [example-projects](..) for how the examples are organized.
 
-A read-only look at a SAP system through function modules (RFC), now for an AI assistant: the assistant can run fourteen checks (system information, short dumps, system log, qRFC and tRFC errors, update errors, locks, cancelled jobs, spool errors, work processes, user sessions, inactive objects, operation modes), and nothing else. It changes nothing in SAP, it has no shell and it cannot change anything in this folder.
+A read-only look at a SAP system through function modules (RFC), now for an AI assistant: the assistant can run fourteen checks (system information, short dumps, system log, qRFC and tRFC errors, update errors, locks, cancelled jobs, spool errors, work processes, user sessions, inactive objects, operation modes) and read the profile parameters in two views (of the running instance, and as stored in the database for RZ10), and nothing else. The two profile tools judge no value: they give the AI the data for any analysis of profile settings, such as checking a value or comparing systems. It changes nothing in SAP, it has no shell and it cannot change anything in this folder.
 
 The RFC and the GUI examples work the same way; this one only adds the MCP server around the RFC project. The GUI counterpart is [`system_health_check_mcp`](../system_health_check_mcp).
 
-## What the AI sees: twenty tools
+## What the AI sees: twenty-two tools
 
 | Tool | What it does |
 |---|---|
@@ -25,6 +25,8 @@ The RFC and the GUI examples work the same way; this one only adds the MCP serve
 | `basis_checks_sm04_users` | User sessions of every application server; one above `MAX_MEM_MB` megabytes (100 to 100000, default 2000) is a finding. |
 | `basis_checks_inactive_objs` | Inactive repository objects of all users. |
 | `basis_checks_opmodes` | Operation mode timetable against the defined operation modes: undefined modes and gaps. |
+| `basis_checks_instance_params` | Every profile parameter of the application server the logon runs on, as that running instance reports it (the view of report RSPARAM, not the RZ10 database copy): value, profile value and default, variables replaced. Other servers are not read. Information only. |
+| `basis_checks_rz10_profiles` | The DEFAULT and every instance profile as stored in the database (RZ10, newest version, also of servers that no longer exist) and the parameters written in each, as written (variables not replaced). Parameters at their default are not listed. Information only. |
 | `basis_checks_result`, `basis_checks_file` | The answer of a run that is still going, and the evidence files of a run (dumps, log lines as text). |
 | `basis_checks_open` | Opens the HTML report of a run in Explorer for you; the AI does not read it. |
 | `basis_checks_close` | Ends the session and releases the logon. A session nobody uses for 5 minutes is closed by the tool itself. |
@@ -77,7 +79,7 @@ Any MCP client that can start a local server over stdio works the same way; Clau
 
 - Windows with SAP GUI installed (the 64-bit COM controls `SAP.LogonControl.1` and `SAP.Functions`) and Windows PowerShell 5.1. Nothing else is installed and no administrator rights are needed.
 - A logon in English. You type the credentials (or use SSO) in the SAP dialog; nothing is stored. A client may start the server with a reduced environment, so the server restores the single sign-on settings (`SNC_LIB`, `SNC_LIB_64` ...) from your user and machine settings when the client did not pass them.
-- Authorization of your SAP user to call the function modules of the tasks (`S_RFC` and the data authorizations; five checks read tables through `RFC_READ_TABLE`, which needs `S_TABU_NAM` for those tables).
+- Authorization of your SAP user to call the function modules of the tasks (`S_RFC` and the data authorizations; five checks read tables through `RFC_READ_TABLE`, which needs `S_TABU_NAM` for those tables; without the authorization to read profiles the two profile checks end with the exception AUTHORIZATION_MISSING, for RZ10 this is usually object `S_RZL_ADM`, not verified here).
 
 ## What is in the folder
 
@@ -100,7 +102,7 @@ The scenario of [`system_check_rfc`](../system_check_rfc), with the newer tasks,
 
 ```
 SYSTEMS: ["DEV"],                                  which systems the tool may run on
-SELECT:  ["sysinfo", "st22_dumps", "sm21_syslog", ...],       the fourteen tasks that may run alone
+SELECT:  ["sysinfo", "st22_dumps", "sm21_syslog", ...],       the sixteen tasks that may run alone
 AS_TOOLS: "per_item",                              one tool per task instead of one tool for all
 EXPOSE:  st22_dumps.DAYS (1 to 7), sm21_syslog.HOURS (1 to 48), sm58_trfc.DAYS, sm13_update.DAYS,
          sm37_jobs.DAYS, sp01_spool.DAYS (1 to 7), sm12_locks.MIN_AGE_MIN (1 to 1440),

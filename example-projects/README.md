@@ -32,7 +32,7 @@ They share no code and have their own version numbers, so "2.11" and "0.3" are n
 
 | Folder | What it does | Changes data? | Skill | Engine |
 |---|---|---|---|---|
-| [`system_check_rfc_mcp`](system_check_rfc_mcp) | `system_check_rfc` published as a tool, with newer versions of its tasks (each answer also carries its rule, assumptions and time basis): twenty tools (connect, confirm, one tool per check for fourteen checks, result, file, open, close). A SAP logon window opens once when the AI connects; you log on, confirm the system, and the AI runs the checks in that one SAP session. The README has the installation and screenshots of a session in Claude Desktop. The tool folder inside is `basis_checks\`. | No | sap-tool-builder | RFC 0.4 (tool mode) |
+| [`system_check_rfc_mcp`](system_check_rfc_mcp) | `system_check_rfc` published as a tool, with newer versions of its tasks (each answer also carries its rule, assumptions and time basis): twenty-two tools (connect, confirm, one tool per check for sixteen checks, result, file, open, close); two of the checks only read profile parameters (of the running instance, and as stored in the database for RZ10) as data for any profile analysis. A SAP logon window opens once when the AI connects; you log on, confirm the system, and the AI runs the checks in that one SAP session. The README has the installation and screenshots of a session in Claude Desktop. The tool folder inside is `basis_checks\`. | No | sap-tool-builder | RFC 0.4 (tool mode) |
 | [`system_health_check_mcp`](system_health_check_mcp) | `system_health_check` published as a tool: nineteen tools (connect, confirm, one tool for each of the fourteen checks, result, file, close). It works through the SAP GUI session you have open, so no logon window opens. The tool folder inside is `system_check\`, and its tools are named `system_check_...`: that is the name of the tool, not the example `system_check` above. | No | sap-tool-builder | GUI 2.13 (tool mode) |
 
 ### Documentation only
@@ -106,7 +106,7 @@ MCP is the usual way for an AI chat application to call tools on your own comput
 |---|---|---|
 | Kind of project | RFC | GUI |
 | Logon | A SAP logon window opens once on your computer when the AI connects; you log on, and one logon serves the whole session | No window: the tool works through the one SAP GUI session you have open, and takes over that window while a check runs |
-| Tools | 20: connect, confirm, 14 checks, result, file, open, close | 19: connect, confirm, 14 checks, result, file, close |
+| Tools | 22: connect, confirm, 16 checks, result, file, open, close | 19: connect, confirm, 14 checks, result, file, close |
 | What the AI may set | Nine numbers within limits (days, hours and thresholds of the checks) | Nothing |
 
 **To use one**, in short: copy the tool folder to your computer, put the id of your own system into `SYSTEMS` in its `content\scenario.js` (a tool refuses systems that are not listed), add the server to the configuration of your client (a few lines: `powershell.exe -NoProfile -File <folder>\mcp_server.ps1`), and restart the client. The README of each example has the exact steps, the configuration block and what to expect.

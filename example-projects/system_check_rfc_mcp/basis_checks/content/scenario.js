@@ -6,7 +6,7 @@ var SCENARIO = {
     DESCRIPTION: "Basis health checks of one system, read-only: system information, short dumps, system log, qRFC and tRFC, locks, updates, jobs, spool, work processes, user sessions, inactive objects and operation modes.",
 
     // Run in this order. Each name is a folder next to this file (task.js + run.js).
-    TASKS: ["sysinfo", "st22_dumps", "sm21_syslog", "smq1_outbound", "smq2_inbound", "sm58_trfc", "sm13_update", "sm12_locks", "sm37_jobs", "sp01_spool", "sm50_wp", "sm04_users", "inactive_objs", "opmodes"],
+    TASKS: ["sysinfo", "st22_dumps", "sm21_syslog", "smq1_outbound", "smq2_inbound", "sm58_trfc", "sm13_update", "sm12_locks", "sm37_jobs", "sp01_spool", "sm50_wp", "sm04_users", "inactive_objs", "opmodes", "instance_params", "rz10_profiles"],
 
     // The report (content\report.js) is built after the run when that file exists. Uncomment to switch it off.
     // REPORT: false,
@@ -24,8 +24,8 @@ var SCENARIO = {
         MODE: "read",
         SYSTEMS: ["DEV"],
         LOGON: "per_call",
-        PUBLISH_ID: "20261215-114338",
-        SELECT: ["sysinfo", "st22_dumps", "sm21_syslog", "smq1_outbound", "smq2_inbound", "sm58_trfc", "sm13_update", "sm12_locks", "sm37_jobs", "sp01_spool", "sm50_wp", "sm04_users", "inactive_objs", "opmodes"],
+        PUBLISH_ID: "20261215-122712",
+        SELECT: ["sysinfo", "st22_dumps", "sm21_syslog", "smq1_outbound", "smq2_inbound", "sm58_trfc", "sm13_update", "sm12_locks", "sm37_jobs", "sp01_spool", "sm50_wp", "sm04_users", "inactive_objs", "opmodes", "instance_params", "rz10_profiles"],
         AS_TOOLS: "per_item",
         EXPOSE: [
             { NAME: "st22_dumps.DAYS", MIN: 1, MAX: 7, MEANING: "Short dumps: how many days to look at, today included (1 = today only). Default 1." },
@@ -38,7 +38,7 @@ var SCENARIO = {
             { NAME: "sm50_wp.MAX_RUN_SEC", MIN: 10, MAX: 86400, MEANING: "Work processes: one that has been running longer than this many seconds is a finding. Default 600." },
             { NAME: "sm04_users.MAX_MEM_MB", MIN: 100, MAX: 100000, MEANING: "User sessions: a session that uses more than this many megabytes of memory is a finding. Default 2000." }
         ],
-        FOR_AI: "Looks at one SAP system for current problems and reports what a Basis person would check: short dumps, system log, qRFC and tRFC errors, update errors, old locks, cancelled jobs, spool errors, work processes, user sessions with high memory, inactive objects and operation modes. A finding is something for a person to look at, not a verdict. The system information check reports versions only.",
+        FOR_AI: "Looks at one SAP system for current problems and reports what a Basis person would check: short dumps, system log, qRFC and tRFC errors, update errors, old locks, cancelled jobs, spool errors, work processes, user sessions with high memory, inactive objects and operation modes. A finding is something for a person to look at, not a verdict. The system information check reports versions only. Two checks only read profile parameters, as a basis for any analysis of profile settings, and judge no value: instance_params gives the view of the running instance the logon runs on (every parameter, profile value and default, other servers not read), rz10_profiles gives the profiles stored in the database (DEFAULT and every instance profile, only the parameters written in them). The two views can differ, for example after a profile change without a restart.",
         ITEM_NOTES: {
             "sysinfo": "System data and software components with release and support package level (about 5 seconds). Information only, never a finding.",
             "st22_dumps": "Short dumps (ST22) of the window, with transaction and termination point where the system gives them; about 10 seconds. Any dump is a finding, however harmless. The job name is not available.",
@@ -53,7 +53,9 @@ var SCENARIO = {
             "sm50_wp": "Work processes (SM50) of every application server; stopped ones and ones running too long are findings. A snapshot of now.",
             "sm04_users": "User sessions (SM04) of every application server with their memory; a session above the limit is a finding. A snapshot of now.",
             "inactive_objs": "Inactive repository objects of all users (table DWINACTIV). Any inactive object is a finding.",
-            "opmodes": "Operation modes (SM63): timetable entries that name an undefined mode, and gaps in the normal timetable."
+            "opmodes": "Operation modes (SM63): timetable entries that name an undefined mode, and gaps in the normal timetable.",
+            "instance_params": "Profile parameters as the running instance the logon runs on reports them (the view of report RSPARAM, not the RZ10 database copy): about 2000 rows with value, profile value and default, variables replaced, in the dataset file. Information only, never a finding. Other application servers are not read. Whether a dynamic change made in RZ11 shows here is not verified.",
+            "rz10_profiles": "Profiles stored in the database as RZ10 maintains them (DEFAULT and every instance profile, newest version, also of servers that no longer exist) and the parameters written in each, values as written with variables not replaced, in the dataset files. Information only, never a finding. Parameters at their default are not listed; the profile files on the servers are not read."
         },
         EXPECTED_SECONDS: 60
     }

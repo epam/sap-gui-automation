@@ -1,4 +1,4 @@
-Tool basis_checks (rfc engine), published 2026-12-15 11:43:39, publish id 20261215-114338
+Tool basis_checks (rfc engine), published 2026-12-15 12:27:13, publish id 20261215-122712
 
 This folder is a published SAP automation tool. It runs without any AI: a program writes an input file into in\ and starts
   cscript //nologo engine\runner.js /tool /in:<input file>
@@ -6,7 +6,7 @@ The engine checks the values against the TOOL block in content\scenario.js befor
 
 For an AI client (MCP, local, over stdio) the folder contains its own server, mcp_server.ps1 (Windows PowerShell 5.1, 64-bit). Add it to the client's MCP configuration;
 the usual form is below, with the path of THIS folder on THIS machine (change the path when the folder is moved). If the policy of the machine blocks local scripts,
-add "-ExecutionPolicy", "Bypass" to args. The AI gets these tools: basis_checks_connect, basis_checks_confirm, basis_checks_sysinfo, basis_checks_st22_dumps, basis_checks_sm21_syslog, basis_checks_smq1_outbound, basis_checks_smq2_inbound, basis_checks_sm58_trfc, basis_checks_sm13_update, basis_checks_sm12_locks, basis_checks_sm37_jobs, basis_checks_sp01_spool, basis_checks_sm50_wp, basis_checks_sm04_users, basis_checks_inactive_objs, basis_checks_opmodes, basis_checks_result, basis_checks_file, basis_checks_open, basis_checks_close; it cannot change anything in this folder.
+add "-ExecutionPolicy", "Bypass" to args. The AI gets these tools: basis_checks_connect, basis_checks_confirm, basis_checks_sysinfo, basis_checks_st22_dumps, basis_checks_sm21_syslog, basis_checks_smq1_outbound, basis_checks_smq2_inbound, basis_checks_sm58_trfc, basis_checks_sm13_update, basis_checks_sm12_locks, basis_checks_sm37_jobs, basis_checks_sp01_spool, basis_checks_sm50_wp, basis_checks_sm04_users, basis_checks_inactive_objs, basis_checks_opmodes, basis_checks_instance_params, basis_checks_rz10_profiles, basis_checks_result, basis_checks_file, basis_checks_open, basis_checks_close; it cannot change anything in this folder.
 A session (the confirmed system and, for RFC, the one SAP logon) ends when the AI calls basis_checks_close or after 5 minutes without a call (TOOL.SESSION_MINUTES); then connect and the person's confirmation are needed again.
 Nothing is run before the person has confirmed the SAP system: connect reports it, the AI shows it, the person says yes, confirm pins it. Every run is checked against the pinned system and refused if it changed.
 A program without an AI does the same with the input lines identify=true (report the system) and confirm=SID/CLIENT/USER (a real run).

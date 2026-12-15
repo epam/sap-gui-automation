@@ -1,8 +1,8 @@
 {
     "toolContract":  1,
     "tool":  "basis_checks",
-    "publishId":  "20261215-114338",
-    "published":  "2026-12-15 11:43:39",
+    "publishId":  "20261215-122712",
+    "published":  "2026-12-15 12:27:13",
     "kind":  "rfc",
     "files":  [
                   {
@@ -27,7 +27,7 @@
                   },
                   {
                       "path":  "content\\scenario.js",
-                      "sha256":  "3F3D27EC36154B732F27FB212790FA510A3B1D140FDFC30A63071B106DCC747F"
+                      "sha256":  "1FFACE50C1672E6A5AD97B14F888ABFE4BB7298A65EC6172CE435FBCBD410744"
                   },
                   {
                       "path":  "content\\inactive_objs\\run.js",
@@ -38,12 +38,28 @@
                       "sha256":  "E62FE78208987D1D8E9B66CC0D4842A006281AD1D440881F57AD76F914FCC3FB"
                   },
                   {
+                      "path":  "content\\instance_params\\run.js",
+                      "sha256":  "88C39A970537BEED35475ABE7BD87A11D319A66FAB22EC1712E7A4229C829E3D"
+                  },
+                  {
+                      "path":  "content\\instance_params\\task.js",
+                      "sha256":  "9E3CC3D966E3DD3B8B7A749848085536EC6CA336996ED1A7E6FDA5A479DEAA18"
+                  },
+                  {
                       "path":  "content\\opmodes\\run.js",
                       "sha256":  "4FAEAD887CC164470497C60B3E268563841D583D65C1432AA9F76CCDB0C9B7A5"
                   },
                   {
                       "path":  "content\\opmodes\\task.js",
                       "sha256":  "3A874D27AE7E7C1C8A437B5BA1E19743D19E2BD2102EB6558F85C6ED11769B92"
+                  },
+                  {
+                      "path":  "content\\rz10_profiles\\run.js",
+                      "sha256":  "1429E4BF13BB6DEEF5D4F9D7FA48F179BE6F30EAF94FFBC68B4633B5A56B167C"
+                  },
+                  {
+                      "path":  "content\\rz10_profiles\\task.js",
+                      "sha256":  "0A141BE24AD653F46468D16B9C0D457382F21AF8BAC54B90766C1CE9A0E1A82C"
                   },
                   {
                       "path":  "content\\sm04_users\\run.js",
@@ -151,7 +167,7 @@
                   },
                   {
                       "path":  "mcp_tools.json",
-                      "sha256":  "42B829AAA019B6B0FD78526323D7E5BFA47297B7D0D621C8198B903F208C7EC1"
+                      "sha256":  "CFCA3480C8B351CFDF7629AB8923FA8B355C2D6D295E23F757C0ACBFD7F3BE93"
                   }
               ]
 }
