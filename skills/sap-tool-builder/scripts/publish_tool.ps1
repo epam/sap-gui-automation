@@ -44,11 +44,12 @@ function New-Property([object]$e) {
 # What the AI client sees: the MCP tools of this tool folder (the TOOL block of the published copy, as JSON, is the input).
 # AS_TOOLS "one" (default): one run tool <name>, the AI may choose parts with `only`. AS_TOOLS "per_item": one run tool <name>_<item> for every entry of SELECT, each runs only its item.
 # Texts are plain ASCII English; MEANING and ITEM_NOTES of the TOOL block are generator fields (the engine ignores them).
-function New-McpDefinition([object]$block, [string]$kind, [string]$publishId, [string]$projectPath) {
+function New-McpDefinition([object]$block, [string]$kind, [string]$publishId) {
     $name = [string]$block.NAME
     $systems = (@($block.SYSTEMS) -join ", ")
-    # SYSTEMS is fixed at publishing (no wildcard, no way to switch it off): on another system the AI must say so and where the person adds it.
-    $systemsText = "Allowed systems: " + $systems + " (SID alone = every client, SID/CLIENT = that client only; fixed when the tool was published). If an answer is NOT RUN because the system is not in TOOL.SYSTEMS, tell the person plainly that this tool does not allow that system and how it can be added: put the system id (for example ""QAS"" or ""QAS/100"") into SYSTEMS in the TOOL block of " + $projectPath + "\content\scenario.js, publish the tool again with publish_tool.ps1 of the sap-tool-builder skill and restart the AI client. The published tool folder must not be edited by hand."
+    # SYSTEMS has no wildcard and cannot be switched off. The engine reads it from the tool folder on every call, so a person may add a system there
+    # without publishing; the AI must say so on NOT RUN. No absolute path: the folder may have been moved or come from a package.
+    $systemsText = "Allowed systems when the tool was published: " + $systems + " (SID alone = every client, SID/CLIENT = that client only; no wildcard). The list may have been extended in the tool folder since: connect tells. If an answer is NOT RUN because the system is not in TOOL.SYSTEMS, tell the person plainly that this tool does not allow that system and how to add it: put the system id (for example ""QAS"" or ""QAS/100"") into SYSTEMS in the TOOL block of content\scenario.js in the tool folder (the folder of mcp_server.ps1 in the client configuration); then call " + $name + "_close and " + $name + "_connect again" + $(if ($kind -eq "rfc") { " (a new SAP logon)" } else { "" }) + "; no restart is needed. The same change belongs in the development project, or the next publishing removes it; verify.ps1 then reports that one file as changed."
     $perItem = (Has $block "AS_TOOLS") -and ([string]$block.AS_TOOLS -eq "per_item")
     $notes = [ordered]@{}
     if (Has $block "ITEM_NOTES") { foreach ($p in $block.ITEM_NOTES.PSObject.Properties) { $notes[$p.Name] = ([string]$p.Value).Trim() } }
@@ -243,7 +244,7 @@ try {
     $block = Join-Path ([System.IO.Path]::GetTempPath()) ("publish_block_" + [guid]::NewGuid().ToString("N").Substring(0, 8) + ".json")
     & $cs //nologo (Join-Path $here "export_tool_block.js") $target $block | Out-Null
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $block)) { Fail "the TOOL block could not be exported" }
-    $definition = New-McpDefinition ([System.IO.File]::ReadAllText($block, [System.Text.Encoding]::ASCII) | ConvertFrom-Json) $kind $id $project
+    $definition = New-McpDefinition ([System.IO.File]::ReadAllText($block, [System.Text.Encoding]::ASCII) | ConvertFrom-Json) $kind $id
     [System.IO.File]::WriteAllText((Join-Path $target "mcp_tools.json"), ($definition | ConvertTo-Json -Depth 12), (New-Object System.Text.UTF8Encoding($false)))
     foreach ($f in "mcp_server.ps1", "monitor.ps1") { Copy-Item (Join-Path $here ("..\adapter\" + $f)) (Join-Path $target $f) -Force }
 
@@ -290,10 +291,11 @@ try {
         $(if ($carried.Count -gt 0) { "System-specific values carried by this tool (fixed; the AI cannot change them): system_parameters\" + ($carried -join ", system_parameters\") + ". Check them when the folder is moved to another machine." }
           else { "This tool carries no system-specific values: it runs on every system listed in TOOL.SYSTEMS (" + ($sids -join ", ") + ")." }),
         ("Allowed systems: " + $systemList + ". There is no wildcard and no way to switch this off; on any other system the tool answers NOT RUN and runs nothing."),
-        ("To allow another system: add its id (""QAS"" = every client, ""QAS/100"" = that client only) to SYSTEMS in the TOOL block of " + $project + "\content\scenario.js, publish again and restart the AI client."),
+        "To allow another system: add its id (""QAS"" = every client, ""QAS/100"" = that client only) to SYSTEMS in the TOOL block of content\scenario.js in this folder; the next session uses it (after the AI calls close, or the idle time), no restart is needed.",
+        "Make the same change in the development project, or the next publishing removes it. verify.ps1 then reports content\scenario.js as changed, and the tool descriptions still name the systems of publishing.",
         "",
         "Is this folder unchanged since publishing:  powershell -File verify.ps1",
-        "Do not edit engine\, content\, mcp_*.ps1 or system_parameters\ here: change the development project and publish again.",
+        "Do not edit engine\, content\ (except SYSTEMS, above), mcp_*.ps1 or system_parameters\ here: change the development project and publish again.",
         "",
         "out\ contains SAP system data. Do not share it. Delete old run folders and console files from time to time, but keep out\tool_ledger.jsonl."
     )
@@ -310,7 +312,7 @@ try {
 finally { foreach ($f in $probe, $block) { if ($f -and (Test-Path $f)) { Remove-Item $f -Force -Confirm:$false } } }
 
 Write-Host ("Tool " + $name + " (" + $kind + " engine), publish id " + $id + (& { if ($republish) { ", republished" } else { ", new" } }))
-Write-Host ("Allowed systems: " + $systemList + " (fixed: another system needs SYSTEMS changed in the project and publishing again)")
+Write-Host ("Allowed systems: " + $systemList + " (no wildcard; to add one, see README.txt of the tool)")
 if ($carried.Count -gt 0) { Write-Host ("System parameters CARRIED (fixed values that travel with the tool): " + ($carried -join ", ")) } else { Write-Host "System parameters: none (the tool carries no system-specific values)" }
 if ($notCopied.Count -gt 0) { Write-Host ("System parameters not copied (not in TOOL.SYSTEMS): " + ($notCopied -join ", ")) }
 Write-Host ("Files in the manifest: " + $files.Count)
