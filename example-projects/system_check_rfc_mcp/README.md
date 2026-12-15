@@ -1,6 +1,6 @@
 # System check over RFC as an MCP tool - SAP automation
 
-> **Example generated with the [sap-tool-builder skill](../../skills/sap-tool-builder).** It is the RFC example [`system_check_rfc`](../system_check_rfc) published as a tool for an AI client. `basis_checks\` is exactly what `publish_tool.ps1` writes; it carries the RFC engine 0.4 (the one with tool mode) and the same tasks. Review it and test it on a sandbox before use. See the README of [example-projects](..) for how the examples are organized.
+> **Example generated with the [sap-tool-builder skill](../../skills/sap-tool-builder).** It is the RFC example [`system_check_rfc`](../system_check_rfc) published as a tool for an AI client. `basis_checks\` is exactly what `publish_tool.ps1` writes; it carries the RFC engine 0.4 (the one with tool mode) and the fourteen tasks of `system_check_rfc` in a newer version: each answer also carries the rule it was judged by, the assumptions and limits, the parameters in effect and the time zone of the system clock. Review it and test it on a sandbox before use. See the README of [example-projects](..) for how the examples are organized.
 
 A read-only look at a SAP system through function modules (RFC), now for an AI assistant: the assistant can run fourteen checks (system information, short dumps, system log, qRFC and tRFC errors, update errors, locks, cancelled jobs, spool errors, work processes, user sessions, inactive objects, operation modes), and nothing else. It changes nothing in SAP, it has no shell and it cannot change anything in this folder.
 
@@ -96,7 +96,7 @@ basis_checks\
 
 ## How it was made
 
-The scenario of [`system_check_rfc`](../system_check_rfc) got a `TOOL` block. These lines decide what the AI can do:
+The scenario of [`system_check_rfc`](../system_check_rfc), with the newer tasks, got a `TOOL` block. These lines decide what the AI can do:
 
 ```
 SYSTEMS: ["DEV"],                                  which systems the tool may run on
