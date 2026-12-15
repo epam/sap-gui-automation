@@ -7,7 +7,7 @@ Observed with `SAP.LogonControl.1` and `SAP.Functions` (SAP GUI 8, 64-bit) from 
 - The controls are registered in the **64-bit** registry view only: use `%windir%\System32\cscript.exe`. The 32-bit `cscript` cannot create them.
 - Found by ProgID: `new ActiveXObject("SAP.LogonControl.1")` for the logon dialog, `new ActiveXObject("SAP.Functions")` for calls. No path is needed.
 - `NewConnection()` returns the connection; `Language` can be preset (`"EN"`), `Logon(0, false)` opens the SAP dialog, afterwards `Client`, `User` and `Language` can be read. `Functions.Connection = connection` then `Functions.Add("FM_NAME")` creates a call object; `Call()` returns false when the function module raised an exception (name in `Exception`).
-- `RFC_SYSTEM_INFO` gives system id, host, release, database and OS; the structure is `RFCSI_EXPORT` (`RFCSYSID`, `RFCHOST`, `RFCSAPRL`, `RFCDBSYS`, `RFCOPSYS`).
+- `RFC_SYSTEM_INFO` gives system id, host, release, database and OS; the structure is `RFCSI_EXPORT` (`RFCSYSID`, `RFCHOST`, `RFCSAPRL`, `RFCDBSYS`, `RFCOPSYS`). `RFCHOST` is cut at 8 characters; the full host name is in `RFCHOST2` (32).
 - SAP's RFC library writes `dev_rfc.log` into the current folder.
 
 ## Reading results

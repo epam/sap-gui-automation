@@ -1,0 +1,1 @@
+# FM_NAME  read|write   # note.  Built-in (always allowed): RFC_FUNCTION_SEARCH, RFC_GET_FUNCTION_INTERFACE, RFC_SYSTEM_INFO

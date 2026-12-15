@@ -165,7 +165,8 @@ function logonNow() {
     if (fn.Call()) {
         var si = fn.Imports("RFCSI_EXPORT");
         SYS.sid = show(si.Value("RFCSYSID"));
-        SYS.host = show(si.Value("RFCHOST"));
+        try { SYS.host = show(si.Value("RFCHOST2")); } catch (e) { SYS.host = ""; }   // RFCHOST is cut at 8 characters, RFCHOST2 holds 32
+        if (SYS.host === "" || SYS.host === "(null)") { SYS.host = show(si.Value("RFCHOST")); }
     }
     SYS.client = prop(conn, "Client");
     SYS.user = prop(conn, "User");
