@@ -5,16 +5,21 @@ var TASK = {
     DESCRIPTION: "Reads the system log of every application server for the last HOURS hours and lists the problem lines grouped by message type.",
 
     PARAMS: [
-        { NAME: "HOURS", TYPE: "number", DEFAULT: 24, KIND: "tunable default", MEANING: "Window in hours, counted back from now on the clock of the application server." },
-        { NAME: "CLOCK_OFFSET_MINUTES", TYPE: "number", DEFAULT: 0, KIND: "system-specific", MEANING: "System clock minus the clock of this PC, in minutes (positive when the system is ahead). The log is read in system time." }
+        { NAME: "HOURS", TYPE: "number", DEFAULT: 24, KIND: "tunable default", MEANING: "Window in hours, counted back from the clock of the system (not of this PC)." }
     ],
 
     FUNCTION_MODULES: [
         { NAME: "TH_SERVER_LIST", ACCESS: "read", PURPOSE: "the application servers (instances) of the system" },
-        { NAME: "RSLG_READ_SLG", ACCESS: "read", PURPOSE: "system log lines of one instance for a time window" }
+        { NAME: "RSLG_READ_SLG", ACCESS: "read", PURPOSE: "system log lines of one instance for a time window" },
+        { NAME: "SUPA_GET_SYSTEM_DATE_TIME", ACCESS: "read", PURPOSE: "the current date and time of the system, to compute the window" },
+        { NAME: "RFC_SYSTEM_INFO", ACCESS: "read", PURPOSE: "the time zone of the system, to label its times" }
     ],
 
     DATASETS: [
+        { ID: "context", TITLE: "Basis of this result", PRIMARY: true, COLUMNS: [
+            { NAME: "ITEM", TITLE: "Item", TYPE: "text", MEANING: "Rule: how the status is decided. Assumptions and limits: what the check takes for granted and does not cover. Parameter ...: a value in effect. Time basis: the clock and zone of the times in the other datasets." },
+            { NAME: "VALUE", TITLE: "Value", TYPE: "text", MEANING: "The text or value of the item." }
+        ] },
         { ID: "groups", TITLE: "Problem lines by message type", PRIMARY: true, COLUMNS: [
             { NAME: "INSTANCE", TITLE: "Instance", TYPE: "text", MEANING: "Application server whose log was read." },
             { NAME: "CLASS", TITLE: "Class", TYPE: "text", MEANING: "First character of the line type: the problem class (a letter)." },

@@ -2,23 +2,34 @@
 
 > **Example generated with the [sap-tool-builder skill](../../skills/sap-tool-builder).** It is the RFC example [`system_check_rfc`](../system_check_rfc) published as a tool for an AI client. `basis_checks\` is exactly what `publish_tool.ps1` writes; it carries the RFC engine 0.4 (the one with tool mode) and the same tasks. Review it and test it on a sandbox before use. See the README of [example-projects](..) for how the examples are organized.
 
-A read-only look at a SAP system through function modules (RFC), now for an AI assistant: the assistant can read short dumps, the system log and the qRFC queues in error, and nothing else. It changes nothing in SAP, it has no shell and it cannot change anything in this folder.
+A read-only look at a SAP system through function modules (RFC), now for an AI assistant: the assistant can run fourteen checks (system information, short dumps, system log, qRFC and tRFC errors, update errors, locks, cancelled jobs, spool errors, work processes, user sessions, inactive objects, operation modes), and nothing else. It changes nothing in SAP, it has no shell and it cannot change anything in this folder.
 
 The RFC and the GUI examples work the same way; this one only adds the MCP server around the RFC project. The GUI counterpart is [`system_health_check_mcp`](../system_health_check_mcp).
 
-## What the AI sees: nine tools
+## What the AI sees: twenty tools
 
 | Tool | What it does |
 |---|---|
 | `basis_checks_connect` | Opens the SAP logon dialog once, you log on, and reports the system (system, client, user, host). Runs nothing. |
 | `basis_checks_confirm` | Called only after you said yes to that system. Every later run is checked against it and refused if the system changes. |
-| `basis_checks_st22_dumps` | ABAP short dumps of the last `DAYS` days (1 to 7, default 1). |
+| `basis_checks_sysinfo` | System data and software components with release and support package level. Information only. |
+| `basis_checks_st22_dumps` | ABAP short dumps of the last `DAYS` days (1 to 7, default 1), with transaction and termination point where the system gives them. |
 | `basis_checks_sm21_syslog` | Problem lines of the system log of the last `HOURS` hours (1 to 48, default 24). |
 | `basis_checks_smq1_outbound`, `basis_checks_smq2_inbound` | Outbound and inbound qRFC queues in error. |
+| `basis_checks_sm58_trfc` | tRFC calls in error of the last `DAYS` days (1 to 7, default 1). |
+| `basis_checks_sm13_update` | Update records in error; `DAYS` (1 to 7, default 1) marks the recent ones. |
+| `basis_checks_sm12_locks` | Enqueue locks; one older than `MIN_AGE_MIN` minutes (1 to 1440, default 60) is a finding. Some system locks are old by design. |
+| `basis_checks_sm37_jobs` | Background jobs cancelled in the last `DAYS` days (1 to 7, default 1). |
+| `basis_checks_sp01_spool` | Spool requests of the last `DAYS` days (1 to 7, default 1) with output problems or errors. |
+| `basis_checks_sm50_wp` | Work processes of every application server; stopped ones, or ones running longer than `MAX_RUN_SEC` seconds (10 to 86400, default 600), are findings. |
+| `basis_checks_sm04_users` | User sessions of every application server; one above `MAX_MEM_MB` megabytes (100 to 100000, default 2000) is a finding. |
+| `basis_checks_inactive_objs` | Inactive repository objects of all users. |
+| `basis_checks_opmodes` | Operation mode timetable against the defined operation modes: undefined modes and gaps. |
 | `basis_checks_result`, `basis_checks_file` | The answer of a run that is still going, and the evidence files of a run (dumps, log lines as text). |
+| `basis_checks_open` | Opens the HTML report of a run in Explorer for you; the AI does not read it. |
 | `basis_checks_close` | Ends the session and releases the logon. A session nobody uses for 5 minutes is closed by the tool itself. |
 
-Each check is a tool of its own, so you can approve them one by one in the client. The AI can set only the two exposed numbers above, within their limits.
+Each check is a tool of its own, so you can approve them one by one in the client. The AI can set only the nine numbers named above, within their limits. A finding is something for a person to look at, not a verdict.
 
 ## What a session looks like
 
@@ -66,7 +77,7 @@ Any MCP client that can start a local server over stdio works the same way; Clau
 
 - Windows with SAP GUI installed (the 64-bit COM controls `SAP.LogonControl.1` and `SAP.Functions`) and Windows PowerShell 5.1. Nothing else is installed and no administrator rights are needed.
 - A logon in English. You type the credentials (or use SSO) in the SAP dialog; nothing is stored. A client may start the server with a reduced environment, so the server restores the single sign-on settings (`SNC_LIB`, `SNC_LIB_64` ...) from your user and machine settings when the client did not pass them.
-- Authorization of your SAP user to call the function modules of the tasks (`S_RFC` and the data authorizations).
+- Authorization of your SAP user to call the function modules of the tasks (`S_RFC` and the data authorizations; five checks read tables through `RFC_READ_TABLE`, which needs `S_TABU_NAM` for those tables).
 
 ## What is in the folder
 
@@ -89,9 +100,11 @@ The scenario of [`system_check_rfc`](../system_check_rfc) got a `TOOL` block. Th
 
 ```
 SYSTEMS: ["DEV"],                                  which systems the tool may run on
-SELECT:  ["st22_dumps", "sm21_syslog", "smq1_outbound", "smq2_inbound"],
+SELECT:  ["sysinfo", "st22_dumps", "sm21_syslog", ...],       the fourteen tasks that may run alone
 AS_TOOLS: "per_item",                              one tool per task instead of one tool for all
-EXPOSE:  st22_dumps.DAYS (1 to 7), sm21_syslog.HOURS (1 to 48)    the only values the AI may set
+EXPOSE:  st22_dumps.DAYS (1 to 7), sm21_syslog.HOURS (1 to 48), sm58_trfc.DAYS, sm13_update.DAYS,
+         sm37_jobs.DAYS, sp01_spool.DAYS (1 to 7), sm12_locks.MIN_AGE_MIN (1 to 1440),
+         sm50_wp.MAX_RUN_SEC (10 to 86400), sm04_users.MAX_MEM_MB (100 to 100000)    the only values the AI may set
 ```
 
 The rest of the block is text for the AI: what the tool answers and one sentence per task. Then `publish_tool.ps1` checked the block with the engine, copied the project and wrote the files above. The tool carries no system-specific values.

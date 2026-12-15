@@ -11,6 +11,10 @@ var TASK = {
     ],
 
     DATASETS: [
+        { ID: "context", TITLE: "Basis of this result", PRIMARY: true, COLUMNS: [
+            { NAME: "ITEM", TITLE: "Item", TYPE: "text", MEANING: "Rule: how the status is decided. Assumptions and limits: what the check takes for granted and does not cover. Parameter ...: a value in effect. Time basis: the clock and zone of the times in the other datasets." },
+            { NAME: "VALUE", TITLE: "Value", TYPE: "text", MEANING: "The text or value of the item." }
+        ] },
         { ID: "queues", TITLE: "Queues in error", PRIMARY: true, COLUMNS: [
             { NAME: "QNAME", TITLE: "Queue", TYPE: "text", MEANING: "Name of the queue." },
             { NAME: "DEST", TITLE: "Destination", TYPE: "text", MEANING: "RFC destination of the queue." },

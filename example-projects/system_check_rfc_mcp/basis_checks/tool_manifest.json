@@ -1,13 +1,13 @@
 {
     "toolContract":  1,
     "tool":  "basis_checks",
-    "publishId":  "20261209-175121",
-    "published":  "2026-12-09 17:51:22",
+    "publishId":  "20261215-114338",
+    "published":  "2026-12-15 11:43:39",
     "kind":  "rfc",
     "files":  [
                   {
                       "path":  "engine\\runner.js",
-                      "sha256":  "19635E69CDA2DD1C104E276C1BD9A74DF4382D41C54F81A61DDBC96404E13AA4"
+                      "sha256":  "7A7B70260CAD6C369099EE11CD5EC3595491A52031CA082A8F1EF52276FC8E9A"
                   },
                   {
                       "path":  "engine\\lib\\rfc.js",
@@ -15,7 +15,7 @@
                   },
                   {
                       "path":  "engine\\lib\\tool.js",
-                      "sha256":  "62570D59DD9F8E59AD98921BFDE2696BFDFBD1800F4A720F457894394CED349D"
+                      "sha256":  "77820EBB53CB521BFCD99CCA30E1985BD8233E20443BC0C35D362012179F0A43"
                   },
                   {
                       "path":  "engine\\lib\\util.js",
@@ -23,47 +23,127 @@
                   },
                   {
                       "path":  "content\\report.js",
-                      "sha256":  "307793114C1962B6E5A540824C0941116B2EBB27BF69224A31C5206BAE560C2B"
+                      "sha256":  "0D22E3FB8F7FF8AE957CFB4E55FEBE42C7E205AB8B8BAC989AC28FF8F775DB93"
                   },
                   {
                       "path":  "content\\scenario.js",
-                      "sha256":  "43B8C5C154812DBE566B4D7BC493E9B5485E6E270BC43D2DE7475698FF5C5C1E"
+                      "sha256":  "3F3D27EC36154B732F27FB212790FA510A3B1D140FDFC30A63071B106DCC747F"
+                  },
+                  {
+                      "path":  "content\\inactive_objs\\run.js",
+                      "sha256":  "36F5145E44242A74834D6BADB26C6A8BEEED8D9934262F8DAB48327641EEF84B"
+                  },
+                  {
+                      "path":  "content\\inactive_objs\\task.js",
+                      "sha256":  "E62FE78208987D1D8E9B66CC0D4842A006281AD1D440881F57AD76F914FCC3FB"
+                  },
+                  {
+                      "path":  "content\\opmodes\\run.js",
+                      "sha256":  "4FAEAD887CC164470497C60B3E268563841D583D65C1432AA9F76CCDB0C9B7A5"
+                  },
+                  {
+                      "path":  "content\\opmodes\\task.js",
+                      "sha256":  "3A874D27AE7E7C1C8A437B5BA1E19743D19E2BD2102EB6558F85C6ED11769B92"
+                  },
+                  {
+                      "path":  "content\\sm04_users\\run.js",
+                      "sha256":  "8DBFB9EE5B9D01EDE0F2BFABD4A71D885DE75C7A63224A65F842FFAA6B7A42EE"
+                  },
+                  {
+                      "path":  "content\\sm04_users\\task.js",
+                      "sha256":  "1879D34C177C27DD60A9290097C82AB4ABFB1ADD46521415F9BC708028B175AE"
+                  },
+                  {
+                      "path":  "content\\sm12_locks\\run.js",
+                      "sha256":  "4B693D5D19AD42D7361A4BB66A5B260C19691701869F7014D570805D6C41B37D"
+                  },
+                  {
+                      "path":  "content\\sm12_locks\\task.js",
+                      "sha256":  "15D3F9C9B61FBF2647CF186F868103F4DDD58ADD393B49DBED03311944566A7D"
+                  },
+                  {
+                      "path":  "content\\sm13_update\\run.js",
+                      "sha256":  "9668ADC094D56E11CF76F7C1952F21B99032A09F369FED80E0C99802817E9193"
+                  },
+                  {
+                      "path":  "content\\sm13_update\\task.js",
+                      "sha256":  "14B9D4AFAE756ECF104919823587AA96D9ADA782F02DD4E727F454C9E49BA2B2"
                   },
                   {
                       "path":  "content\\sm21_syslog\\run.js",
-                      "sha256":  "C038711BF57196928420BF8B40B47801BD2AB7F95DBC9A4EE40B7CBCEB4ADEA0"
+                      "sha256":  "0CA3685F79A90A58949C9EEF3C9E98C0B0199542FD9696D907F3564FFD9F6482"
                   },
                   {
                       "path":  "content\\sm21_syslog\\task.js",
-                      "sha256":  "1B141E47D617C1F679A2704D8694EDFA61526FDD52ADC0224C14E1198692E960"
+                      "sha256":  "D37CEB0E1F3B899FEEC92B3910339570A3665C7F6205B8FFD5BD93DD6ABFF73E"
+                  },
+                  {
+                      "path":  "content\\sm37_jobs\\run.js",
+                      "sha256":  "9CD71B0EBFB10E2A1D7E0BEFEE241DE39905D401CA9BE3740E2D4B9AB40766B2"
+                  },
+                  {
+                      "path":  "content\\sm37_jobs\\task.js",
+                      "sha256":  "3A8BBDCB3C2636DBB85657DE5940B7550CB75CA65171AA75715306B96A668BEB"
+                  },
+                  {
+                      "path":  "content\\sm50_wp\\run.js",
+                      "sha256":  "2E664B7D7A51CAFD1EF376CB6F0C60D0B755C4B12056B390D9155CC1A0C4ED1E"
+                  },
+                  {
+                      "path":  "content\\sm50_wp\\task.js",
+                      "sha256":  "CF7753E6EAC86C7E23739AD284DE2A5878B2BAA0EB4B7A0DC1724CFA19224258"
+                  },
+                  {
+                      "path":  "content\\sm58_trfc\\run.js",
+                      "sha256":  "A8F0167C5FA4701EDDB314E3AA3C3707116CFE450240E7F025BEE0E74ED5F69D"
+                  },
+                  {
+                      "path":  "content\\sm58_trfc\\task.js",
+                      "sha256":  "28A7EBE7B00A11CE1BF01BC44BA051D77B824EDBD0B08F72FF3BDFCB8A39B1FA"
                   },
                   {
                       "path":  "content\\smq1_outbound\\run.js",
-                      "sha256":  "0717C4BEB793A69C3A4859F5BB6F898D7B5A736E15B51824B7C184FC95F406BB"
+                      "sha256":  "987BC4C40D766183399C48B9836A579E511149953BC2A74978C19F9E3049268F"
                   },
                   {
                       "path":  "content\\smq1_outbound\\task.js",
-                      "sha256":  "E32C156D3EE1040E575AAB5EAC3C1F6E24C59787046B6AEC2088635A244F6EE0"
+                      "sha256":  "6DF11B612806EF45319E0AA15292F18D8B8DD39816FF7597083A3F2A228FFC4F"
                   },
                   {
                       "path":  "content\\smq2_inbound\\run.js",
-                      "sha256":  "CE425B7FA724DFEA1A55D1DF30EC093F534CDC3CE91ECDFDF33C6FD79E98D262"
+                      "sha256":  "A191204D74B0087D4139A62BDB865A768835D579073D012A32C3A2D4DEE8A101"
                   },
                   {
                       "path":  "content\\smq2_inbound\\task.js",
-                      "sha256":  "8C15171BC043BE5B658C8DB6BF4D622FF9DE12F0DD5B7CA6D50E00D49975D6F0"
+                      "sha256":  "FEA80B18CB18D5FE8A28699CB833726371EF3C959B8D180F03A9ACA41D62E361"
+                  },
+                  {
+                      "path":  "content\\sp01_spool\\run.js",
+                      "sha256":  "75B0631EFE4B7906313193BCE17388C727152E8AE07956282A54E50D44345329"
+                  },
+                  {
+                      "path":  "content\\sp01_spool\\task.js",
+                      "sha256":  "EE4652BF2C02189EAF95EAAF7DB68BEC6E262E54F112194E848226F707839BAE"
                   },
                   {
                       "path":  "content\\st22_dumps\\run.js",
-                      "sha256":  "65CDE87A742E4D298FE948CCF8EB01665BBECBF9BE13495288F4C930A1A18379"
+                      "sha256":  "11859430E680D9C40EC83625472AB31B38986CA473AA9E003D274AE9468B439F"
                   },
                   {
                       "path":  "content\\st22_dumps\\task.js",
-                      "sha256":  "80625DD11A3AF247ED7B76974702B66862FCF7367061C3122D294A5211B25A8A"
+                      "sha256":  "0865A05F357F9B32F04892D5434614994E3260FBFE7EE65CA9510E48C5D9190F"
+                  },
+                  {
+                      "path":  "content\\sysinfo\\run.js",
+                      "sha256":  "277F77E05D60A9ECEB0E41E07CDDD43E50C3F9CC7457E09429EDD650AF9CF9FF"
+                  },
+                  {
+                      "path":  "content\\sysinfo\\task.js",
+                      "sha256":  "74F2F64EA4692F74C70120F25D4A3996833DB8B1F5E085E8057D8E800BBB46C9"
                   },
                   {
                       "path":  "mcp_server.ps1",
-                      "sha256":  "B1D4BCECFCD79272D56DFF77B52D9B7BA5A232C432E13971FB4EA9BBEE0A67FE"
+                      "sha256":  "A74D1BD3F0D773881148770BA5ACB9D369184F19C8AC5A14A14376CBFF805FC2"
                   },
                   {
                       "path":  "monitor.ps1",
@@ -71,7 +151,7 @@
                   },
                   {
                       "path":  "mcp_tools.json",
-                      "sha256":  "B1D77E1ED04A196310D5F620A80F8647D12060D075EF926CCD641595369C5CCD"
+                      "sha256":  "42B829AAA019B6B0FD78526323D7E5BFA47297B7D0D621C8198B903F208C7EC1"
                   }
               ]
 }

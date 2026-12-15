@@ -3,10 +3,10 @@
 // CONTENT file: identical on every system, no system-specific values (those go to system_parameters\<SID>\).
 var SCENARIO = {
     NAME: "basis_checks",
-    DESCRIPTION: "Daily look at short dumps, the system log and the qRFC queues (read-only).",
+    DESCRIPTION: "Basis health checks of one system, read-only: system information, short dumps, system log, qRFC and tRFC, locks, updates, jobs, spool, work processes, user sessions, inactive objects and operation modes.",
 
     // Run in this order. Each name is a folder next to this file (task.js + run.js).
-    TASKS: ["st22_dumps", "sm21_syslog", "smq1_outbound", "smq2_inbound"],
+    TASKS: ["sysinfo", "st22_dumps", "sm21_syslog", "smq1_outbound", "smq2_inbound", "sm58_trfc", "sm13_update", "sm12_locks", "sm37_jobs", "sp01_spool", "sm50_wp", "sm04_users", "inactive_objs", "opmodes"],
 
     // The report (content\report.js) is built after the run when that file exists. Uncomment to switch it off.
     // REPORT: false,
