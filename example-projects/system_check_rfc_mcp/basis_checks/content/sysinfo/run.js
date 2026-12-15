@@ -72,7 +72,7 @@ function check(engine, params, ctx) {
     parts = [
         ["System id", info.field("RFCSI_EXPORT", "RFCSYSID")],
         ["Instance number", info.value("INSTANCE_NUMBER")],
-        ["Host", info.field("RFCSI_EXPORT", "RFCHOST")],
+        ["Host", info.field("RFCSI_EXPORT", "RFCHOST2") || info.field("RFCSI_EXPORT", "RFCHOST")],   // RFCHOST is cut at 8 characters
         ["SAP release", info.field("RFCSI_EXPORT", "RFCSAPRL")],
         ["Kernel release", info.field("RFCSI_EXPORT", "RFCKERNRL")],
         ["Database system", info.field("RFCSI_EXPORT", "RFCDBSYS")],

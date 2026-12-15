@@ -50,7 +50,7 @@ RFC.logon = function () {
     r = RFC.call("system info", "RFC_SYSTEM_INFO", {});
     if (r.ok) {
         RFC.info.sid = r.field("RFCSI_EXPORT", "RFCSYSID");
-        RFC.info.host = r.field("RFCSI_EXPORT", "RFCHOST");
+        RFC.info.host = r.field("RFCSI_EXPORT", "RFCHOST2") || r.field("RFCSI_EXPORT", "RFCHOST");   // RFCHOST is cut at 8 characters, RFCHOST2 holds 32
         RFC.info.release = r.field("RFCSI_EXPORT", "RFCSAPRL");
         RFC.info.db = r.field("RFCSI_EXPORT", "RFCDBSYS");
         RFC.info.os = r.field("RFCSI_EXPORT", "RFCOPSYS");

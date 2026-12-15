@@ -1,8 +1,8 @@
 {
     "toolContract":  1,
     "tool":  "basis_checks",
-    "publishId":  "20261215-122712",
-    "published":  "2026-12-15 12:27:13",
+    "publishId":  "20261215-134405",
+    "published":  "2026-12-15 13:44:06",
     "kind":  "rfc",
     "files":  [
                   {
@@ -11,7 +11,7 @@
                   },
                   {
                       "path":  "engine\\lib\\rfc.js",
-                      "sha256":  "CDE3B1C4D9A2314F7A34282F1EFAC4E141190DB2A6238245FB8C650864066F5E"
+                      "sha256":  "92C4269DABAD4A1D4249C9FAEE9FA6C5F72F36519A4888AEB8440BAD120367B3"
                   },
                   {
                       "path":  "engine\\lib\\tool.js",
@@ -27,7 +27,7 @@
                   },
                   {
                       "path":  "content\\scenario.js",
-                      "sha256":  "1FFACE50C1672E6A5AD97B14F888ABFE4BB7298A65EC6172CE435FBCBD410744"
+                      "sha256":  "3C00DB4556A2C75BFDE521B8AD339A6EB20C69E61B341B898F13356433EC8BDE"
                   },
                   {
                       "path":  "content\\inactive_objs\\run.js",
@@ -151,7 +151,7 @@
                   },
                   {
                       "path":  "content\\sysinfo\\run.js",
-                      "sha256":  "277F77E05D60A9ECEB0E41E07CDDD43E50C3F9CC7457E09429EDD650AF9CF9FF"
+                      "sha256":  "129F91D55949E06F8E36564FB93328280A6AB3B5312903A1CD82ED3F3A19FB50"
                   },
                   {
                       "path":  "content\\sysinfo\\task.js",
@@ -167,7 +167,7 @@
                   },
                   {
                       "path":  "mcp_tools.json",
-                      "sha256":  "CFCA3480C8B351CFDF7629AB8923FA8B355C2D6D295E23F757C0ACBFD7F3BE93"
+                      "sha256":  "E569205B4A08D720530B040760CBC59A92A43D1FE606C22549C695A4EF1E9F4C"
                   }
               ]
 }

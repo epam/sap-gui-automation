@@ -1,4 +1,4 @@
-Tool basis_checks (rfc engine), published 2026-12-15 12:27:13, publish id 20261215-122712
+Tool basis_checks (rfc engine), published 2026-12-15 13:44:06, publish id 20261215-134405
 
 This folder is a published SAP automation tool. It runs without any AI: a program writes an input file into in\ and starts
   cscript //nologo engine\runner.js /tool /in:<input file>
@@ -31,8 +31,11 @@ What happened, without any assistant:
   publish_log.jsonl      one line per publishing
 
 This tool carries no system-specific values: it runs on every system listed in TOOL.SYSTEMS (DEV).
+Allowed systems: DEV. There is no wildcard and no way to switch this off; on any other system the tool answers NOT RUN and runs nothing.
+To allow another system: add its id ("QAS" = every client, "QAS/100" = that client only) to SYSTEMS in the TOOL block of content\scenario.js in this folder; the next session uses it (after the AI calls close, or the idle time), no restart is needed.
+Make the same change in the development project, or the next publishing removes it. verify.ps1 then reports content\scenario.js as changed, and the tool descriptions still name the systems of publishing.
 
 Is this folder unchanged since publishing:  powershell -File verify.ps1
-Do not edit engine\, content\, mcp_*.ps1 or system_parameters\ here: change the development project and publish again.
+Do not edit engine\, content\ (except SYSTEMS, above), mcp_*.ps1 or system_parameters\ here: change the development project and publish again.
 
 out\ contains SAP system data. Do not share it. Delete old run folders and console files from time to time, but keep out\tool_ledger.jsonl.
