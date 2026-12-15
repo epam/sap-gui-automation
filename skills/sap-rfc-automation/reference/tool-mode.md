@@ -40,7 +40,7 @@ In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
 | `CONTRACT` | 1 |
 | `NAME` | lower case letters, digits, `_` |
 | `MODE` | `"read"`. `"change"` is reserved and rejected in contract 1 |
-| `SYSTEMS` | required: the system ids the tool may run on, `"DEV"` (any client) or `"DEV/100"`; any other system is `NOT RUN` right after logon |
+| `SYSTEMS` | required: the system ids the tool may run on, `"DEV"` (any client) or `"DEV/100"`; any other system is `NOT RUN` right after logon. No wildcard. The list may be extended by hand in a published tool folder; the serve-mode worker reads it when it starts (a new session) |
 | `LOGON` | `"per_call"`: a logon dialog on every call, the person present. |
 | `EXPOSE[]` | the parameters the caller may set; everything else is locked. `NAME` (`KEY` or `task.KEY`); number: `MIN`, `MAX`; text: `PATTERN` (a regular expression the author anchors; required, without one any text would be accepted); `REQUIRED: true`. System-specific parameters and list parameters cannot be exposed |
 | `SELECT` | optional: the tasks the caller may choose to run alone with `only=`; each must be a task of the scenario. Without `SELECT` the caller can run only the whole scenario |

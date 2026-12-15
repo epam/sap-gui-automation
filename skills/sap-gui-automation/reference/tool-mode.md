@@ -39,7 +39,7 @@ In `content\scenario.js`: `var SCENARIO = { ..., TOOL: { ... } };`
 | `CONTRACT` | 1 |
 | `NAME` | lower case letters, digits, `_` |
 | `MODE` | `"read"`. `"change"` is reserved and rejected in contract 1 |
-| `SYSTEMS` | required: the system ids the tool may run on, `"DEV"` (any client) or `"DEV/100"`; any other system is `NOT RUN` before the first step |
+| `SYSTEMS` | required: the system ids the tool may run on, `"DEV"` (any client) or `"DEV/100"`; any other system is `NOT RUN` before the first step. No wildcard. The list may be extended by hand in a published tool folder; every call reads it |
 | `LOGON` | `"open_session"` (the engine uses the open SAP GUI session) |
 | `EXPOSE[]` | the parameters the caller may set; everything else is locked. `NAME`; number: `MIN`, `MAX`; text: `PATTERN` (a regular expression the author anchors; required, without one any text would be accepted); `REQUIRED: true`. Cannot be exposed: the technical parameters `CONNECTION_INDEX`, `SESSION_INDEX`, `TRANSACTION`; a parameter that the system parameters set (it belongs to the system) or whose default is `CHANGE_ME`; list parameters. The type comes from the default in `config.js` (number or text; a boolean is text, use `^(true\|false)$`) |
 | `SCREENSHOTS` | `false` (default): no screenshot is taken, the screen dumps (text) are the evidence. `"on_request"`: off, unless the call carries the line `screenshots=true` (the person's choice, see below). `true`: always. Nothing else is accepted. The steps are not changed: the runner puts a flag file `no_screenshots.flag` into every capture folder when the call takes no screenshots, and `SC.screenshot` then saves nothing |

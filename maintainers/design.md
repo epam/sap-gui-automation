@@ -109,13 +109,14 @@ SAP:
 - `Functions.Add(fm)` returns the same call object with the tables of the previous call: remove before adding, and an answer can be read only until the same module is called again.
 - A run that reads the system log through `SXMI_XMB_SYSLOG_READ` leaves an audit entry; the examples use another route.
 - The RFC engine checks no function module interface and no release. A task declares its function modules (`ACCESS` read), the interface is read once, at design time, on the sandbox (`describe`), and a tool is limited by system id, not by release. On another system the call simply runs: a missing module or input ends the task with `ERROR`, an absent output field reads as empty, so a task judges counts and says so when a result looks empty. The release is recorded in the run record and the trace.
+- `RFC_SYSTEM_INFO`: `RFCSI_EXPORT-RFCHOST` is cut at 8 characters; the full host name is in `RFCHOST2` (32). The engine reads `RFCHOST2` and falls back to `RFCHOST`.
 - The SAP RFC library writes `dev_rfc.log` into the current folder; the engine sets the current folder to the run folder.
 
 ## 8. What is verified
 
-On a real SAP sandbox, by hand: RFC calls through the engine (dumps, system log, qRFC queues); a whole GUI health check; an MCP client calling an RFC tool and a GUI tool, including a long run that answers `RUNNING` and is polled; the confirmation flow; one RFC logon reused for several calls through the worker; Claude Desktop starting the servers (and the SNC settings it leaves out); the tray menu seen by a person; `close` and the idle close (the logon ends, and the client asks for a new logon and confirmation at the next request); a GUI tool moved to another machine.
+On a real SAP sandbox, by hand: RFC calls through the engine (dumps, system log, qRFC queues); a whole GUI health check; an MCP client calling an RFC tool and a GUI tool, including a long run that answers `RUNNING` and is polled; the confirmation flow; one RFC logon reused for several calls through the worker; Claude Desktop starting the servers (and the SNC settings it leaves out); the tray menu seen by a person; `close` and the idle close (the logon ends, and the client asks for a new logon and confirmation at the next request); a GUI tool moved to another machine; the full host name from `RFCHOST2`; a system added by hand to `SYSTEMS` in a published RFC tool folder.
 
-Offline, by the tests in `tests\` (see its README): the engines' tool mode and real run path (a stand-in library replaces the RFC library), the builder scripts, the MCP server with a real and a fake engine, confirmation, close, idle, a lost worker, a changed system, stop from the tray, the tray icon starting and being removed.
+Offline, by the tests in `tests\` (see its README): the engines' tool mode and real run path (a stand-in library replaces the RFC library), the builder scripts, the MCP server with a real and a fake engine, confirmation, close, idle, a lost worker, a changed system, stop from the tray, the tray icon starting and being removed, `SYSTEMS` with and without a client.
 
 Not verified: SAP-side idle disconnects of a long-lived logon; an RFC tool moved to another machine; MCP clients other than Claude Code and Claude Desktop.
 
