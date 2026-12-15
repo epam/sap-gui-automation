@@ -36,7 +36,7 @@ A task may call only the function modules it declares in `FUNCTION_MODULES` with
 
 ## Limits
 
-Function modules only; read-only (tasks that change data are not supported yet); no orchestration, scheduling or comparison between systems. The function modules named in the examples are discovery results of one system: describe them again on yours.
+Function modules only; read-only (every function module is confirmed as read-only by the user when the task is built; tasks that change data are not supported yet); no orchestration or scheduling; every run works on one system (separate runs can still be compared). The function modules named in the examples are discovery results of one system: describe them again on yours.
 
 ## Status
 

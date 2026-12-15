@@ -15,11 +15,11 @@ Everything stays local and needs nothing installed: the AI client starts `mcp_se
   - the run tool: one for the whole scenario, or one per check when the tool is built with `AS_TOOLS "per_item"`;
   - `<name>_result` waits for a run that is still going or fetches an earlier result, `<name>_file` reads an evidence file;
   - `<name>_close` ends the session; a session nobody uses for 5 minutes is closed by the tool itself.
-  The AI has no shell and cannot change the folder;
+  The tool itself gives the AI no shell and no way to change the folder;
 - the engine checks every value against the `TOOL` block **before SAP is touched**; the run happens on a system from a fixed list, with no pop-ups, and the system must be confirmed by the person first;
 - a short `result.json` (a status and a sentence per step or task, the evidence as files), a ledger line per call, an activity log, a manifest of the published files;
 - a tray icon in the Windows notification area shows that the tool is running; its menu opens the activity log and stops the tool;
-- every tool carries MCP read-only hints (the checks only read SAP), so a client can offer "always allow" for them while `confirm` stays a decision of the person;
+- every tool carries MCP read-only hints (the checks are declared read-only), so a client can offer "always allow" for them while `confirm` stays a decision of the person;
 - the folder also runs without any AI, started by a person, and can be moved to another machine.
 
 The tool is a real boundary only as far as the AI's reach: a client that also gives the AI a shell on the same machine lets it bypass any local tool. The real protection is the SAP authorization of the logon user and the person at the machine.

@@ -152,7 +152,7 @@ function New-McpDefinition([object]$block, [string]$kind, [string]$publishId) {
         $tools += [ordered]@{ name = ($name + "_open"); description = "Shows the person the HTML report of a run of " + $name + ": opens Windows Explorer on the run folder with report.html selected (a double click opens it). Call it only when the person asked to see the report; the report is not readable through " + $name + "_file."
             inputSchema = [ordered]@{ type = "object"; properties = [ordered]@{ run_id = $idSchema }; required = @("run_id"); additionalProperties = $false } }
     }
-    # MCP annotations: a client may group tools by them and offer "always allow" for the read-only group. The run, result and file tools only read SAP.
+    # MCP annotations: a client may group tools by them and offer "always allow" for the read-only group. The run, result and file tools are declared read-only.
     # connect, confirm and close change the state of the session, so they stay out of that group: the person's own approval of confirm remains a real gate.
     # open starts a program on the person's desktop, so it stays out of the group too.
     foreach ($tool in $tools) {
