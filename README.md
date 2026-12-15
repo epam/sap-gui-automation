@@ -20,7 +20,7 @@ Good fits:
 
 Not a fit:
 - an RPA or workflow platform: no orchestrator, no scheduler, no central server, no unattended runs (every logon is interactive), not built for many processes or many users;
-- comparing systems, or one process across several systems in one run;
+- a run across several systems: every run logs on to one system (separate runs can still be compared);
 - mass data changes, logon or password automation, and anything that changes data over RFC (the RFC side only reads);
 - web screens (Fiori, Web GUI) and non-English logons;
 - one-off jobs: if you do it once, doing it by hand is faster than building a tool.
@@ -63,7 +63,8 @@ What the AI sees is a short list of tools: **connect** (finds the SAP system and
 
 - It runs only the checks that were published, with the few values the tool exposes, within the limits written in the tool. The engine checks every value before SAP is touched.
 - Nothing runs before you have seen the system the tool found and confirmed it, and every run is checked against that system. The tool refuses systems that are not on its list.
-- The tool is read-only. The AI has no shell and cannot change anything in the tool folder.
+- The tool itself gives the AI no shell and no way to change the tool folder.
+- Tools are built and published as read-only. This is a declaration made when the tool is built, not something the engine can check: what a check really does on SAP is decided by the person who builds and reviews it.
 - A tray icon shows that the tool is running; its menu opens the activity log and stops the tool.
 - The answer is a status, a sentence per step and evidence files, which are also kept on your PC for a person to read.
 
